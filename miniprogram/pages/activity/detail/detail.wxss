@@ -71,3 +71,7 @@
 .actions .fav {
   width: 160rpx;
 }
+
+.btn-disabled {
+  opacity: 0.55;
+}

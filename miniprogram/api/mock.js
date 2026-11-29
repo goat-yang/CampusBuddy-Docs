@@ -281,12 +281,20 @@ function findActivity(id) {
 
 function detail(id) {
   const card = findActivity(id);
+  const target = Number(id);
+  // 真实接口：GET /activities/{id} 会带当前用户的 myEnrollmentStatus。
+  // 原型阶段从 mock.enrollments 反查当前用户（me）对该活动的报名记录，
+  // 保证从「我的活动」点进详情时能正确显示报名状态，而不是一律「未报名」。
+  const mine = enrollments.find(function (item) {
+    return item.activityId === target && item.user.id === me.id;
+  });
   return Object.assign({}, card, {
     description: '轻松慢跑 5 公里，配速不限，来了就是队友。集合后统一热身，结束各自返程。',
     images: [],
     publisherProfile: card.publisher,
-    myEnrollmentStatus: null,
-    waitNum: card.remainCount === 0 ? 2 : 0
+    myEnrollmentStatus: mine ? mine.status : null,
+    waitNum: card.remainCount === 0 ? 2 : 0,
+    needConfirm: false
   });
 }
 

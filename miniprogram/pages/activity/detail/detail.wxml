@@ -32,7 +32,7 @@
   </view>
 
   <view class="row actions">
-    <view class="btn-primary flex" bindtap="goEnroll">立即报名</view>
+    <view class="btn-primary flex {{actionKind === 'readonly' ? 'btn-disabled' : ''}}" bindtap="onAction">{{actionText}}</view>
     <view class="btn-outline fav" bindtap="toggleFavorite">{{favorited ? '已收藏' : '收藏'}}</view>
   </view>
   <view class="demo-note">线下活动请自行注意安全，平台不提供担保。名额与能否报名以服务端返回为准。</view>
