@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "收藏的活动",
+  "usingComponents": {
+    "activity-card": "/components/activity-card/index",
+    "empty-state": "/components/empty-state/index"
+  }
+}

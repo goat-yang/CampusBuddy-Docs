@@ -1,0 +1,73 @@
+.cover {
+  height: 180rpx;
+  border-radius: 14rpx;
+  background: #eef1f5;
+  color: #8a94a6;
+  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20rpx;
+}
+
+.head {
+  margin-bottom: 12rpx;
+}
+
+.status {
+  font-size: 22rpx;
+  color: #185fa5;
+  background: #e6f1fb;
+  border-radius: 999rpx;
+  padding: 4rpx 14rpx;
+}
+
+.tags .chip {
+  margin-right: 12rpx;
+  font-size: 22rpx;
+}
+
+.info {
+  display: flex;
+  font-size: 25rpx;
+  padding: 10rpx 0;
+}
+
+.k {
+  width: 150rpx;
+  color: #8a94a6;
+  flex-shrink: 0;
+}
+
+.v {
+  flex: 1;
+  color: #374151;
+}
+
+.reason {
+  background: #e6f1fb;
+  color: #185fa5;
+  border-radius: 14rpx;
+  padding: 18rpx 22rpx;
+  font-size: 25rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  margin-bottom: 12rpx;
+}
+
+.actions {
+  gap: 16rpx;
+  margin-top: 8rpx;
+}
+
+.actions .flex {
+  flex: 1;
+}
+
+.actions .fav {
+  width: 160rpx;
+}

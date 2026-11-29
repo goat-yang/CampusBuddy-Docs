@@ -1,0 +1,40 @@
+<view class="page">
+  <step-bar steps="{{steps}}" current="{{current}}" />
+
+  <view wx:if="{{current === 0}}" class="card">
+    <view class="title">{{activity.title}}</view>
+    <view class="sub mt">{{activity.startTime}} · {{activity.place}}</view>
+    <view class="sub mt">名额 {{activity.maxNum}} · 当前余 {{activity.remainCount}}</view>
+    <view class="divider"></view>
+    <view class="demo-note">这一步只确认活动信息，不判断能否报名；服务端才是名额与冲突的真值。</view>
+  </view>
+
+  <view wx:if="{{current === 1}}" class="card">
+    <view class="field-label">给发起人的留言（选填，≤200字）</view>
+    <textarea class="textarea" value="{{applyMsg}}" bindinput="onMsg" maxlength="200" placeholder="想说点什么" />
+    <view class="divider"></view>
+    <view class="field-label">演示错误态（点击任一 code）</view>
+    <view class="row codes">
+      <text class="chip" bindtap="simulate" data-code="40902">40902 重复</text>
+      <text class="chip" bindtap="simulate" data-code="40903">40903 满员</text>
+      <text class="chip" bindtap="simulate" data-code="40904">40904 冲突</text>
+      <text class="chip" bindtap="simulate" data-code="40300">40300 绑学号</text>
+    </view>
+  </view>
+
+  <view wx:if="{{current === 2}}" class="card result">
+    <view class="result-icon">{{resultOk ? '✓' : '!'}}</view>
+    <view class="title">{{resultText}}</view>
+    <view wx:if="{{!resultOk}}" class="sub mt">错误码 {{demoCode}} · 文案由接口 message 映射</view>
+    <view wx:if="{{resultOk}}" class="sub mt">报名状态 APPROVED · 候补逻辑由服务端决定</view>
+    <view class="divider"></view>
+    <view class="demo-note">接口返回后才刷新余量；迟到的响应不会覆盖最新列表数据。</view>
+  </view>
+
+  <view class="row between actions">
+    <view wx:if="{{current > 0}}" class="btn-outline half" bindtap="prev">上一步</view>
+    <view wx:if="{{current < 2}}" class="btn-primary half" bindtap="next">下一步</view>
+    <view wx:if="{{current === 2}}" class="btn-primary half" bindtap="next">完成</view>
+    <view wx:if="{{current === 2}}" class="btn-outline half" bindtap="backDetail">返回详情</view>
+  </view>
+</view>

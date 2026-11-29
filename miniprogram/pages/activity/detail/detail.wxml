@@ -1,0 +1,39 @@
+<view class="page" wx:if="{{detail}}">
+  <view class="card">
+    <view class="cover">活动封面</view>
+    <view class="row between head">
+      <text class="title">{{detail.title}}</text>
+      <text class="status">{{statusText}}</text>
+    </view>
+    <view class="row tags">
+      <text class="chip">{{typeText}}</text>
+      <text wx:for="{{detail.tags}}" wx:key="*this" class="chip">{{item}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="info"><text class="k">时间</text><text class="v">{{detail.startTime}} 至 {{detail.endTime}}</text></view>
+    <view class="info"><text class="k">地点</text><text class="v">{{campusText}} · {{detail.place}}</text></view>
+    <view class="info"><text class="k">报名截止</text><text class="v">{{detail.enrollDeadline}}</text></view>
+    <view class="info"><text class="k">名额</text><text class="v">{{detail.enrollNum}} / {{detail.maxNum}} · 余 {{detail.remainCount}} · 候补 {{detail.waitNum}}</text></view>
+    <view class="info"><text class="k">我的报名</text><text class="v">{{enrollText}}</text></view>
+  </view>
+
+  <view wx:if="{{detail.reason}}" class="reason">推荐理由：{{detail.reason}}</view>
+
+  <view class="card">
+    <view class="section-title">发起人</view>
+    <view class="row between">
+      <text>{{detail.publisherProfile.nickname}}</text>
+      <text class="sub">{{creditText}} {{detail.publisherProfile.creditScore}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="sub">{{detail.description}}</view>
+  </view>
+
+  <view class="row actions">
+    <view class="btn-primary flex" bindtap="goEnroll">立即报名</view>
+    <view class="btn-outline fav" bindtap="toggleFavorite">{{favorited ? '已收藏' : '收藏'}}</view>
+  </view>
+  <view class="demo-note">线下活动请自行注意安全，平台不提供担保。名额与能否报名以服务端返回为准。</view>
+</view>

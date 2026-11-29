@@ -1,1 +1,58 @@
-<view>{{hint}}</view>
+<view class="page">
+  <view class="topbar">
+    <picker range="{{campusLabels}}" value="{{campusIndex}}" bindchange="onCampusTop">
+      <view class="campus">{{campusText}}校区 ▾</view>
+    </picker>
+    <view class="msg" bindtap="goMessage">
+      消息
+      <text wx:if="{{unreadCount > 0}}" class="badge">{{unreadCount}}</text>
+    </view>
+  </view>
+
+  <view class="search-bar">
+    <input
+      class="search-input"
+      value="{{keyword}}"
+      bindinput="onKeyword"
+      bindconfirm="onSearch"
+      confirm-type="search"
+      placeholder="搜索活动 / 地点"
+    />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <view class="filter-row">
+    <view class="filters">
+      <view
+        wx:for="{{quickFilters}}"
+        wx:key="text"
+        class="chip {{item.cls}}"
+        bindtap="onQuick"
+        data-index="{{index}}"
+      >{{item.text}}</view>
+      <picker range="{{typeLabels}}" value="{{typeIndex}}" bindchange="onType">
+        <view class="chip type-chip">{{typeText}} ▾</view>
+      </picker>
+    </view>
+    <picker range="{{sortLabels}}" value="{{sortIndex}}" bindchange="onSort">
+      <view class="sort-chip">{{sortText}} ▾</view>
+    </picker>
+  </view>
+
+  <notice-bar wx:if="{{showDegraded}}" text="按热度排序" />
+
+  <view class="section-head">
+    <text>{{sectionTitle}}</text>
+    <text wx:if="{{isReco}}" class="sub" bindtap="toggleDegraded">模拟降级</text>
+    <text wx:else class="sub" bindtap="reset">返回推荐</text>
+  </view>
+
+  <activity-card
+    wx:for="{{activities}}"
+    wx:key="id"
+    activity="{{item}}"
+    showReason="{{isReco}}"
+    bindtapcard="goDetail"
+  />
+  <empty-state wx:if="{{activities.length === 0}}" text="没有符合条件的活动" />
+</view>

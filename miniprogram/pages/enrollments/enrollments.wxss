@@ -1,0 +1,27 @@
+.tab {
+  width: 50%;
+  text-align: center;
+  color: #8a94a6;
+  font-size: 27rpx;
+  padding-bottom: 8rpx;
+}
+
+.tab-on {
+  color: #185fa5;
+  border-bottom: 4rpx solid #185fa5;
+}
+
+.enroll {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #eef1f5;
+}
+
+.e-title {
+  font-size: 27rpx;
+  color: #16233a;
+  max-width: 70%;
+}
+
+.e-meta {
+  margin-top: 6rpx;
+}

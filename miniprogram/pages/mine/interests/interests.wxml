@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="card">
+    <view class="title">选择你感兴趣的方向</view>
+    <view class="sub hint">至少选 3 个、最多 10 个，推荐流会参考这些标签。</view>
+    <view class="divider"></view>
+
+    <view class="tags">
+      <view
+        wx:for="{{tags}}"
+        wx:key="id"
+        class="{{item.cls}}"
+        bindtap="onToggle"
+        data-id="{{item.id}}"
+      >{{item.name}}</view>
+    </view>
+
+    <view class="count">{{countText}}</view>
+    <view class="{{canSubmit ? 'btn-primary' : 'btn-disabled'}}" bindtap="onSubmit">保存</view>
+    <view class="demo-note">原型演示：接口为 PUT /users/me/interests，写操作带 Idempotency-Key。</view>
+  </view>
+</view>

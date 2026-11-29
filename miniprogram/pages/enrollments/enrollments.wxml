@@ -1,0 +1,43 @@
+<view class="page">
+  <view class="card">
+    <view class="row between tabs">
+      <text
+        wx:for="{{tabs}}"
+        wx:key="*this"
+        class="tab {{tabIndex === index ? 'tab-on' : ''}}"
+        bindtap="onTab"
+        data-index="{{index}}"
+      >{{item}}</text>
+    </view>
+    <view class="divider"></view>
+
+    <view wx:if="{{tabIndex === 0}}">
+      <view
+        wx:for="{{enrollments}}"
+        wx:key="id"
+        class="enroll"
+        bindtap="goDetail"
+        data-id="{{item.activityId}}"
+      >
+        <view class="row between">
+          <text class="e-title">{{item.title}}</text>
+          <text class="primary">{{item.statusText}}</text>
+        </view>
+        <view class="sub e-meta">{{item.startTime}} · {{item.place}}</view>
+        <view class="sub">报名于 {{item.signupTime}}</view>
+      </view>
+      <empty-state wx:if="{{enrollments.length === 0}}" text="还没有报名的活动" />
+    </view>
+
+    <view wx:if="{{tabIndex === 1}}">
+      <activity-card
+        wx:for="{{published}}"
+        wx:key="id"
+        activity="{{item}}"
+        showReason="{{false}}"
+        bindtapcard="goDetail"
+      />
+      <empty-state wx:if="{{published.length === 0}}" text="还没有发布的活动" />
+    </view>
+  </view>
+</view>
