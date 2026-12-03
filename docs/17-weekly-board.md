@@ -104,7 +104,7 @@ Issue 列表用 label `owner-a`…`owner-f` 或 `week-1`…`week-10` 过滤。
 | `[C8][W8]` | reco config 权重和=1.00 | 否则 40001 |
 | `[D8][W8]` | 通知、举报、看板、调分流水 | 看板禁止 reduce |
 | `[E8][W8]` | 消息、评价、举报 | unreadCount |
-| `[F8][W8]` | admin 全菜单 + ECharts | 字段一一对应 |
+| `[F8][W8]` | admin 全菜单 + SVG 看板 | 字段一一对应 |
 
 ## 第 9 周 测试
 

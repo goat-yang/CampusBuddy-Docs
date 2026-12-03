@@ -46,7 +46,7 @@ Debug 顺序：最小复现 → requestId 串起网关与 service → 看活动 
 
 ## 5. 构建
 
-UTF-8、LF。后端 Maven Wrapper + JUnit；Web ESLint/Prettier；小程序按微信开发者工具构建。第一次加可执行代码就加 README 启动方式。不按代码行数验收，也不为凑篇幅加空方法。
+UTF-8、LF。后端 Maven Wrapper + JUnit；Web 用 Vite 构建，格式按 `.editorconfig`（2 空格缩进），不额外引入 lint 依赖；小程序按微信开发者工具构建。第一次加可执行代码就加 README 启动方式。不按代码行数验收，也不为凑篇幅加空方法。
 
 ## 6. 提交前
 

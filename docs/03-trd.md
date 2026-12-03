@@ -4,7 +4,7 @@
 | --- | --- |
 | 状态 | 可执行设计与接口约定；服务尚未实现 |
 | 产品 | [PRD](02-prd.md)、[愿景](01-vision-and-scope.md) |
-| 技术 | 小程序原生/Vant；Vue 3/Vite/Pinia/Element Plus/ECharts；JDK 25/Spring Boot 3.5.16/MyBatis-Plus/MySQL 8/Redis 7 |
+| 技术 | 小程序原生/Vant；Vue 3/Vite/Pinia/自研 CSS/SVG 看板；JDK 25/Spring Boot 3.5.16/MyBatis-Plus/MySQL 8/Redis 7 |
 | 字段真源 | [接口契约](04-api-contract.md) |
 | 数据真源 | [数据模型](11-data-model.md) |
 | 实现安排 | [开发大纲](10-baseline-and-batches.md)、[A–F 子 TRD](05-team-and-modules.md) |

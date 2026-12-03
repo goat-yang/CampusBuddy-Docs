@@ -1585,12 +1585,16 @@ components:
           $ref: "#/components/schemas/DateTimeString"
         minNum:
           type: integer
+          description: 含发起人的成团总人数下限
         maxNum:
           type: integer
+          description: 含发起人的总人数上限
         enrollNum:
           type: integer
+          description: 已报名总人数，含发起人；发布成功即为 1
         remainCount:
           type: integer
+          description: 剩余名额，等于 maxNum - enrollNum
         status:
           $ref: "#/components/schemas/ActivityStatus"
         cover:
@@ -1878,10 +1882,12 @@ components:
         minNum:
           type: integer
           minimum: 2
+          description: 含发起人的成团总人数下限
         maxNum:
           type: integer
           minimum: 2
           maximum: 20
+          description: 含发起人的总人数上限；发布成功即占用 1 个名额
         imageUrls:
           type: array
           items:
