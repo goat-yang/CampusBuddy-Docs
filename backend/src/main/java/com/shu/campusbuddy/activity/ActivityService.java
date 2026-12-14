@@ -114,14 +114,22 @@ public class ActivityService {
       throw ApiException.notFound();
     }
     String current = activity.getStatus();
+    // A rejected activity can be fixed and resubmitted (docs/11 state diagram: REJECTED -> DRAFT),
+    // so it needs the same full edit as a draft or a pending one.
     boolean fullEdit =
-        ActivityVocabulary.DRAFT.equals(current) || ActivityVocabulary.PENDING.equals(current);
+        ActivityVocabulary.DRAFT.equals(current)
+            || ActivityVocabulary.PENDING.equals(current)
+            || ActivityVocabulary.REJECTED.equals(current);
     if (!fullEdit && !ActivityVocabulary.SIGNUP.equals(current) && !ActivityVocabulary.GROUPED.equals(current)) {
       throw ApiException.conflict(40901, "当前状态不允许编辑", "status");
     }
     LocalDateTime now = LocalDateTime.now(BeijingTime.ZONE);
     if (fullEdit) {
       apply(activity, request, now, true);
+      // Resubmitting clears the previous rejection note; the audit queue sees the new body.
+      activity.setRejectReason(null);
+      activity.setAuditAdminId(null);
+      activity.setAuditTime(null);
       replaceTags(activity.getId(), request.tagIds);
       replaceImages(activity.getId(), request.imageUrls);
     } else {
