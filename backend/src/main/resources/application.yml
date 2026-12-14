@@ -65,6 +65,10 @@ campusbuddy:
     late-cancel-minutes: 120
     schedule-ms: 60000
   credit:
+    init: 100
+    complete-delta: 2
+    late-cancel-delta: -5
+    noshow-delta: -10
     ban-publish-below: 60
     ban-enroll-below: 40
   upload:
