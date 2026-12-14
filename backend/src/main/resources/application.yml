@@ -69,4 +69,8 @@ campusbuddy:
     ban-enroll-below: 40
   upload:
     dir: ${UPLOAD_DIR:uploads}
+  reco:
+    redis-host: ${SPRING_DATA_REDIS_HOST:}
+    redis-port: ${SPRING_DATA_REDIS_PORT:6379}
+    budget-ms: 60
   cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174}
