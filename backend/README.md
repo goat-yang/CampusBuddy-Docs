@@ -12,9 +12,9 @@
 
 JDK 25、Spring Boot 3.5.16、MySQL 8、Redis 7。契约：`../contracts/openapi.yaml`。
 
-A 已实现：学校邮箱验证码、首次设置本平台密码、工号密码登录、微信 `code` 预览、JWT 刷新、`/users/me`、兴趣标签、脱敏主页、封套与幂等。B/C/D 的业务接口还没有。报名和发布接口加上 `com.shu.campusbuddy.auth.RequireCampusBound` 后，未绑定学号会返回 40300，文案包含「先绑定学号」。当前用户用 `AuthContext.require()`，角色只认 JWT。
+A–D 四个包都已实现：A 是学校邮箱验证码、首次设置本平台密码、工号密码登录、微信 `code` 预览、JWT 刷新、`/users/me`、兴趣标签、脱敏主页、封套与幂等；B 是活动发布与编辑、检索、报名锁、候补递进、签到、结束、收藏；C 是推荐召回与六因子打分、理由、埋点、权重配置、降级；D 是信用流水、站内信、评价、举报、敏感词、后台审核与看板。报名和发布接口加了 `com.shu.campusbuddy.auth.RequireCampusBound` 后，未绑定学号会返回 40300，文案包含「先绑定学号」。当前用户用 `AuthContext.require()`，角色只认 JWT。
 
-用户表在 `src/main/resources/db/migration/V1__a_user.sql`。活动表请从 V2 起，不要再占用 V1。
+表结构按模块分版本：`V1__a_user.sql`（A）、`V2__b_activity.sql`（B）、`V3__c_reco.sql`（C）、`V4__d_credit_ops.sql`（D）。新增表继续往后排版本号，不要改已经合入的迁移。
 
 ```bash
 ./mvnw -q test
