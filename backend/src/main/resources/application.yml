@@ -59,4 +59,14 @@ campusbuddy:
   demo:
     campus-id: ${DEMO_CAMPUS_ID:}
     password: ${DEMO_PASSWORD:}
+  activity:
+    daily-publish-limit: 3
+    conflict-minutes: 60
+    late-cancel-minutes: 120
+    schedule-ms: 60000
+  credit:
+    ban-publish-below: 60
+    ban-enroll-below: 40
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
   cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174}
