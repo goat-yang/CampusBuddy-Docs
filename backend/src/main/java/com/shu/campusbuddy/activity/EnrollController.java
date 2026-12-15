@@ -62,6 +62,7 @@ public class EnrollController {
   }
 
   @DeleteMapping("/activities/{id}/enroll")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> cancel(
       @PathVariable String id, @RequestHeader("Idempotency-Key") String key) {
     long activityId = HttpParams.id("id", id);
@@ -110,6 +111,7 @@ public class EnrollController {
   }
 
   @PostMapping("/activities/{id}/sign")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> sign(
       @PathVariable String id,
       @RequestHeader("Idempotency-Key") String key,
@@ -128,6 +130,7 @@ public class EnrollController {
   }
 
   @PostMapping("/activities/{id}/finish")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> finish(
       @PathVariable String id,
       @RequestHeader("Idempotency-Key") String key,

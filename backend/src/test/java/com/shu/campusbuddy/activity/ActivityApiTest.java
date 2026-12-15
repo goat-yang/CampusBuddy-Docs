@@ -3,6 +3,7 @@ package com.shu.campusbuddy.activity;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -74,6 +75,29 @@ class ActivityApiTest {
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content(ActivityTestSupport.body("今晚跑步", ActivityTestSupport.at(5), ActivityTestSupport.at(4), 3, 8)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+  }
+
+  @Test
+  void editingAndOfflineNeedABoundCampusId() throws Exception {
+    long id = publish(alice, ActivityTestSupport.body("今晚跑步", ActivityTestSupport.at(5), ActivityTestSupport.at(4), 3, 8));
+    UserAccount guest = support.unboundUser();
+    String body = ActivityTestSupport.body("改标题", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 3, 8);
+    mockMvc.perform(put("/api/v1/activities/" + id)
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(patch("/api/v1/activities/" + id + "/offline")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reason\":\"不去了\"}"))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value(40300))
         .andExpect(jsonPath("$.message", containsString("绑定学号")));
@@ -350,6 +374,30 @@ class ActivityApiTest {
     Integer firstId = JsonPath.read(json, "$.data.list[0].id");
     assertEquals(Integer.valueOf((int) busy), firstId);
     assertTrue(JsonPath.read(json, "$.data.list[0].remainCount") instanceof Integer);
+  }
+
+  @Test
+  void aRejectedActivityCanBeFixedAndResubmitted() throws Exception {
+    long id = publish(alice, ActivityTestSupport.body("宝山夜跑", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 3, 8));
+    Activity rejected = activities.findById(id).orElseThrow();
+    rejected.setStatus(ActivityVocabulary.REJECTED);
+    rejected.setRejectReason("说明里有敏感词");
+    activities.save(rejected);
+    // Still hidden from everyone but the owner and the admins.
+    UserAccount bob = support.user(100);
+    mockMvc.perform(get("/api/v1/activities/" + id).header("Authorization", support.bearer(bob)))
+        .andExpect(status().isNotFound());
+    // The owner edits it and sends it back to the review queue.
+    mockMvc.perform(put("/api/v1/activities/" + id)
+            .header("Authorization", support.bearer(alice))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(ActivityTestSupport.body("宝山夜跑", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 3, 8)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("PENDING"));
+    Activity saved = activities.findById(id).orElseThrow();
+    assertEquals(ActivityVocabulary.PENDING, saved.getStatus());
+    assertNull(saved.getRejectReason(), "the old rejection note no longer applies");
   }
 
   private long publish(UserAccount owner, String body) throws Exception {
