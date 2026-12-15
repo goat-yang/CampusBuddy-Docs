@@ -32,10 +32,11 @@ export const useAuthStore = defineStore("auth", {
   state: () => ({
     me: null,
     role: readRole(),
-    loadingMe: false
+    loadingMe: false,
+    session: !!getToken()
   }),
   getters: {
-    isLoggedIn: () => !!getToken(),
+    isLoggedIn: (state) => state.session,
     isAdmin: (state) => state.role === "ADMIN",
     nickname: (state) => (state.me ? state.me.nickname : "同学")
   },
@@ -50,6 +51,7 @@ export const useAuthStore = defineStore("auth", {
         /* ignore */
       }
       this.role = role;
+      this.session = true;
       this.me = data.user;
       return data.user;
     },
@@ -76,6 +78,7 @@ export const useAuthStore = defineStore("auth", {
       }
       this.me = null;
       this.role = "";
+      this.session = false;
     },
     /** 演示环境下的管理员身份标记，真实后端由令牌内的角色决定 */
     markAdmin(flag) {
