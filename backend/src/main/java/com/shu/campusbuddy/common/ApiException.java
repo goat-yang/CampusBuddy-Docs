@@ -31,6 +31,11 @@ public class ApiException extends RuntimeException {
     return new ApiException(403, 40300, message, field, false, null);
   }
 
+  /** Credit is too low to publish or enroll. Distinct from 40300, which means the campus id is unbound. */
+  public static ApiException creditTooLow(String message) {
+    return new ApiException(403, 40301, message, "creditScore", false, null);
+  }
+
   public static ApiException notFound() {
     return new ApiException(404, 40400, "资源不存在", null, false, null);
   }

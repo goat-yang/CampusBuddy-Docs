@@ -60,14 +60,14 @@ public class ActivityPolicy {
   /** SE-01 / FR-M7: a low credit score blocks publishing before 60. */
   public void checkCanPublish(int creditScore) {
     if (banPublishBelow > 0 && creditScore < banPublishBelow) {
-      throw ApiException.forbidden("信用分低于 " + banPublishBelow + "，暂时不能发布活动", "creditScore");
+      throw ApiException.creditTooLow("信用分低于 " + banPublishBelow + "，暂时不能发布活动");
     }
   }
 
   /** FR-M7: a lower score blocks enrolling before 40. */
   public void checkCanEnroll(int creditScore) {
     if (banEnrollBelow > 0 && creditScore < banEnrollBelow) {
-      throw ApiException.forbidden("信用分低于 " + banEnrollBelow + "，暂时不能报名", "creditScore");
+      throw ApiException.creditTooLow("信用分低于 " + banEnrollBelow + "，暂时不能报名");
     }
   }
 }

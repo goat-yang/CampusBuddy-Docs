@@ -256,7 +256,7 @@ class EnrollApiTest {
     UserAccount poor = support.user(39);
     enroll(poor, id)
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.code").value(40301))
         .andExpect(jsonPath("$.message", containsString("信用分")));
     assertEquals(0, signups.findByActivityIdOrderBySignupTimeAscIdAsc(id).size());
   }

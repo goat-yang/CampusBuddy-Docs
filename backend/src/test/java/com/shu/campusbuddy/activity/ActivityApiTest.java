@@ -328,7 +328,7 @@ class ActivityApiTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(ActivityTestSupport.body("低分活动", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 2, 4)))
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value(40300));
+        .andExpect(jsonPath("$.code").value(40301));
   }
 
   @Test
