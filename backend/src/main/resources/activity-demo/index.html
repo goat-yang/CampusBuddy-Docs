@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusBuddy · 成员 B 演示台</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script src="./demo.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span class="mark" aria-hidden="true">CB</span><span>CampusBuddy</span></div>
+      <span class="local-label">成员 B · 本地演示</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div><h1>活动与报名演示台</h1><p>用独立演示库查看活动发布、报名递补和到场结算。</p></div>
+      <output id="clock" class="clock">演示时钟 · 待登录</output>
+    </div>
+    <section class="panel login" aria-label="演示账号">
+      <div><h2>登录演示账号</h2><p id="login-status" role="status">登录后可切换发起人、审核员及三位报名用户。</p>
+        <details><summary>使用已有令牌调试接口</summary>
+          <form id="token-form" autocomplete="off">
+            <label class="sr-only" for="manual-token">已有 Access Token</label>
+            <input id="manual-token" type="password" required placeholder="已有 Access Token" autocomplete="off">
+            <button type="submit" class="secondary">使用令牌</button>
+          </form>
+        </details>
+      </div>
+      <form id="login-form" autocomplete="off">
+        <label class="sr-only" for="password">本机演示密码</label>
+        <input id="password" type="password" placeholder="输入本机演示密码" required autocomplete="off">
+        <button type="submit">登录演示账号</button>
+      </form>
+    </section>
+    <nav class="tabs" aria-label="演示视图">
+      <button type="button" data-view="workflow" aria-pressed="true">业务流程</button>
+      <button type="button" data-view="console" aria-pressed="false">接口文档与调试</button>
+      <button type="button" data-view="samples" aria-pressed="false">演示数据</button>
+    </nav>
+    <section id="workflow" class="view workspace">
+      <aside class="panel steps-panel">
+        <h2>演示步骤</h2>
+        <ol id="steps"></ol>
+      </aside>
+      <div class="stack">
+        <section class="panel flow-heading">
+          <div class="heading-row"><h2 id="step-title">创建活动草稿</h2><span id="progress" class="chip">0 / 15</span></div>
+          <p id="step-description"></p>
+          <div class="toolbar">
+            <button type="button" id="next" disabled>执行下一步</button>
+            <button type="button" class="secondary" id="run-all" disabled>运行剩余步骤</button>
+            <button type="button" class="secondary" id="download" hidden>下载名单 CSV</button>
+            <button type="button" class="secondary" id="new-round" hidden>开始新一轮</button>
+          </div>
+          <p id="flow-status" role="status"></p>
+        </section>
+        <section class="panel">
+          <h2>请求与响应</h2>
+          <div id="traffic" class="stack small"><p class="empty">执行步骤后显示 HTTP 状态和完整业务封套。</p></div>
+        </section>
+        <section class="panel">
+          <h2>数据库变化</h2>
+          <p id="db-summary" class="empty">选中步骤后查看活动、报名和状态历史。</p>
+          <div id="db-card"></div>
+          <details id="db-details" hidden><summary>查看执行前后的数据库行</summary>
+            <div class="two"><div><h3>执行前</h3><pre id="db-before"></pre></div>
+              <div><h3>执行后</h3><pre id="db-after"></pre></div></div>
+          </details>
+        </section>
+      </div>
+    </section>
+    <section id="console" class="view workspace" hidden>
+      <aside class="panel steps-panel">
+        <h2>API 操作</h2>
+        <div id="operations" class="stack small"><p class="empty">加载本地 OpenAPI…</p></div>
+      </aside>
+      <div class="stack">
+        <section class="panel">
+          <h2 id="operation-title">选择接口</h2>
+          <p id="operation-description"></p>
+          <form id="try-form" class="stack small">
+            <div class="two">
+              <label>请求身份<select id="actor"></select></label>
+              <label>幂等键（可选）<input id="manual-key" placeholder="留空生成 UUID"></label>
+            </div>
+            <div id="parameters" class="two"></div>
+            <label id="body-group" hidden>请求体<textarea id="request-body" rows="9" spellcheck="false"></textarea></label>
+            <label id="file-group" hidden>封面文件<input id="file" type="file" accept="image/jpeg,image/png"></label>
+            <div class="toolbar"><button id="send" type="submit" disabled>发送请求</button></div>
+          </form>
+          <details><summary>请求定义与响应格式</summary><pre id="schema"></pre></details>
+        </section>
+        <section class="panel"><h2>发送结果</h2><div id="manual-response"><p class="empty">等待请求。</p></div></section>
+      </div>
+    </section>
+    <section id="samples" class="view panel" hidden>
+      <div class="heading-row"><h2>已初始化活动</h2><button id="refresh-samples" class="secondary" type="button">刷新</button></div>
+      <div id="sample-list"><p class="empty">登录后查看样本状态。</p></div>
+    </section>
+  </main>
+</body>
+</html>
