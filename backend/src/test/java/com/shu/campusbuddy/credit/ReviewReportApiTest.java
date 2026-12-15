@@ -220,6 +220,49 @@ class ReviewReportApiTest {
   }
 
   @Test
+  void reportCreationReplaysTheFirstResultAndRejectsAChangedBody() throws Exception {
+    String key = UUID.randomUUID().toString();
+    String body =
+        "{\"targetType\":\"ACTIVITY\",\"targetId\":" + activityId
+            + ",\"reasonType\":\"FAKE\",\"content\":\"活动信息与描述不符\",\"evidenceUrls\":[]}";
+    MvcResult first =
+        mockMvc
+            .perform(
+                post("/api/v1/reports")
+                    .header("Authorization", support.bearer(bob))
+                    .header("Idempotency-Key", key)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body))
+            .andExpect(status().isOk())
+            .andReturn();
+    long reportId = CreditTestSupport.number(first, "$.data.id");
+    mockMvc
+        .perform(
+            post("/api/v1/reports")
+                .header("Authorization", support.bearer(bob))
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.id").value(reportId));
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from t_report where reporter_id = ?", Integer.class, bob.getId()));
+    mockMvc
+        .perform(
+            post("/api/v1/reports")
+                .header("Authorization", support.bearer(bob))
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"targetType\":\"ACTIVITY\",\"targetId\":" + activityId
+                        + ",\"reasonType\":\"FAKE\",\"content\":\"换一个举报理由\",\"evidenceUrls\":[]}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value(40905));
+  }
+
+  @Test
   void reportRejectsBadEnumsUnknownFieldsAndMissingTargets() throws Exception {
     mockMvc
         .perform(

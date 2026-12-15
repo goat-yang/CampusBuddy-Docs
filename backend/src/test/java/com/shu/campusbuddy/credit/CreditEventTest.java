@@ -91,6 +91,18 @@ class CreditEventTest {
   }
 
   @Test
+  void enrollingDoesNotChangeCredit() throws Exception {
+    UserAccount host = support.user(100);
+    UserAccount bob = support.user(90);
+    long activityId = support.publish(host, "宝山夜跑", CreditTestSupport.at(5), CreditTestSupport.at(4), 8);
+    support.approve(admin, activityId);
+    support.enroll(bob, activityId);
+    assertEquals(0, support.ledgerCount(bob.getId()));
+    assertEquals(90, support.score(bob.getId()));
+    assertNull(support.latestBizType(bob.getId()));
+  }
+
+  @Test
   void earlyCancelDoesNotTouchCredit() throws Exception {
     UserAccount host = support.user(100);
     UserAccount bob = support.user(90);

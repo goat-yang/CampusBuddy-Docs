@@ -110,6 +110,41 @@ class AdminApiTest {
   }
 
   @Test
+  void rejectedActivityDisappearsFromThePublicListImmediately() throws Exception {
+    UserAccount host = support.user(100);
+    UserAccount viewer = support.user(100);
+    long visibleId =
+        support.publish(host, "宝山夜跑", CreditTestSupport.at(5), CreditTestSupport.at(4), 8);
+    support.approve(admin, visibleId);
+    long rejectedId =
+        support.publish(host, "宝山晨跑", CreditTestSupport.at(6), CreditTestSupport.at(5), 8);
+    mockMvc
+        .perform(
+            post("/api/v1/admin/activities/" + rejectedId + "/audit")
+                .header("Authorization", support.bearer(admin))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"action\":\"REJECT\",\"reason\":\"信息不完整\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("REJECTED"));
+
+    mockMvc
+        .perform(get("/api/v1/activities").header("Authorization", support.bearer(viewer)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.total").value(1))
+        .andExpect(jsonPath("$.data.list[0].id").value(visibleId));
+    mockMvc
+        .perform(get("/api/v1/activities/" + rejectedId).header("Authorization", support.bearer(viewer)))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value(40400));
+    // The publisher may still see their own rejected activity, but nobody else can.
+    mockMvc
+        .perform(get("/api/v1/activities/" + rejectedId).header("Authorization", support.bearer(host)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("REJECTED"));
+  }
+
+  @Test
   void auditRejectsNormalUsersUnknownFieldsAndBadActions() throws Exception {
     UserAccount host = support.user(100);
     long activityId =
