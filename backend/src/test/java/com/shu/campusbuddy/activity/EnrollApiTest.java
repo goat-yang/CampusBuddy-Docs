@@ -272,6 +272,34 @@ class EnrollApiTest {
   }
 
   @Test
+  void cancelSignAndFinishNeedABoundCampusId() throws Exception {
+    long id = activity(3, 8, false);
+    UserAccount guest = support.unboundUser();
+    mockMvc.perform(delete("/api/v1/activities/" + id + "/enroll")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString()))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(post("/api/v1/activities/" + id + "/sign")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"123456\"}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(post("/api/v1/activities/" + id + "/finish")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"records\":[]}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+  }
+
+  @Test
   void oneSeatOneWinnerUnderConcurrency() throws Exception {
     long id = activity(2, 3, false);
     // Two of the three seats are already taken, so exactly one seat is left.

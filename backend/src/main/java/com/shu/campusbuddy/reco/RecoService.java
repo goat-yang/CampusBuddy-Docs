@@ -127,16 +127,16 @@ public class RecoService {
       }
     } catch (RecoCache.CacheFailure ex) {
       log.info("reco degraded reason=cache");
-      return degraded(pageSize);
+      return degraded(userId, pageSize);
     } catch (RuntimeException ex) {
       log.warn("reco degraded reason={}", ex.getClass().getName());
-      return degraded(pageSize);
+      return degraded(userId, pageSize);
     }
     long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
     if (elapsedMs > budgetMs) {
       // PF-02: a run over the 60 ms budget is answered from the heat list instead.
       log.info("reco degraded reason=budget elapsedMs={}", elapsedMs);
-      return degraded(pageSize);
+      return degraded(userId, pageSize);
     }
     int from = Math.max(0, (pageNum - 1) * pageSize);
     if (from >= ranked.size()) {
@@ -448,9 +448,10 @@ public class RecoService {
     return out;
   }
 
-  private RecoViews.ForYou degraded(int pageSize) {
-    List<ActivityViews.Card> list = heat.hotCards(Math.max(pageSize, 10));
-    return new RecoViews.ForYou(UUID.randomUUID().toString(), true, list);
+  private RecoViews.ForYou degraded(long userId, int pageSize) {
+    List<Activity> hot = heat.joinableActivities(Math.max(pageSize, 10));
+    List<Activity> visible = stillJoinable(hot, userId);
+    return new RecoViews.ForYou(UUID.randomUUID().toString(), true, cards.cards(visible, Map.of()));
   }
 
   private Map<Long, String> tagNames(List<Activity> rows) {

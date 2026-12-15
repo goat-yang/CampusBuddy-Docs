@@ -71,6 +71,24 @@ class RecoDegradationTest {
   }
 
   @Test
+  void degradedFeedOmitsActivitiesTheUserAlreadyJoined() throws Exception {
+    UserAccount host = support.user("BAOSHAN", 100);
+    long joined = support.activity(host, "已报名的夜跑", "SPORT", 2L, 8, 6);
+    long open = support.activity(host, "还没报名的夜跑", "SPORT", 2L, 8, 8);
+    UserAccount fan = support.userWithTags("BAOSHAN", 2L, 3L, 4L);
+    support.enroll(fan, joined);
+    var response =
+        mockMvc
+            .perform(get("/api/v1/reco/for-you").param("scene", "home").header("Authorization", support.bearer(fan)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.degraded").value(true))
+            .andReturn();
+    List<Integer> ids = JsonPath.read(response.getResponse().getContentAsString(), "$.data.list[*].id");
+    assertFalse(ids.contains((int) joined));
+    assertTrue(ids.contains((int) open));
+  }
+
+  @Test
   void degradedFeedIsEmptyOnlyWhenNothingIsJoinable() throws Exception {
     UserAccount fan = support.userWithTags("BAOSHAN", 2L, 3L, 4L);
     var response =
