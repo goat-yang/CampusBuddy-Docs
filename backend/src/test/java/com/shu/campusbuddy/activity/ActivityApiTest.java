@@ -80,6 +80,29 @@ class ActivityApiTest {
   }
 
   @Test
+  void editingAndOfflineNeedABoundCampusId() throws Exception {
+    long id = publish(alice, ActivityTestSupport.body("今晚跑步", ActivityTestSupport.at(5), ActivityTestSupport.at(4), 3, 8));
+    UserAccount guest = support.unboundUser();
+    String body = ActivityTestSupport.body("改标题", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 3, 8);
+    mockMvc.perform(put("/api/v1/activities/" + id)
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(patch("/api/v1/activities/" + id + "/offline")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reason\":\"不去了\"}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+  }
+
+  @Test
   void publishingRejectsBadInput() throws Exception {
     String start = ActivityTestSupport.at(5);
     String deadline = ActivityTestSupport.at(4);

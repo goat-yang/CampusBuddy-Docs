@@ -84,6 +84,7 @@ public class ActivityController {
   }
 
   @PutMapping("/{id}")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> update(
       @PathVariable String id,
       @RequestHeader("Idempotency-Key") String key,
@@ -102,6 +103,7 @@ public class ActivityController {
   }
 
   @PatchMapping("/{id}/offline")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> offline(
       @PathVariable String id,
       @RequestHeader("Idempotency-Key") String key,
