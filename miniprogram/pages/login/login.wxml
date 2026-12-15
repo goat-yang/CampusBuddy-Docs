@@ -1,0 +1,34 @@
+<view class="page">
+  <view class="brand">CampusBuddy</view>
+  <view class="slogan">找到今晚同行的搭子</view>
+
+  <view class="card">
+    <view class="row modes">
+      <text class="mode {{mode === 'CAMPUS_PASSWORD' ? 'mode-on' : ''}}" bindtap="usePassword">密码登录</text>
+      <text class="mode {{mode === 'CAMPUS_OTP' ? 'mode-on' : ''}}" bindtap="useOtp">首次验证码</text>
+    </view>
+
+    <view class="field-label">学号 / 工号</view>
+    <view class="field"><input value="{{campusId}}" bindinput="onInput" data-field="campusId" placeholder="请输入学号或工号" /></view>
+
+    <view wx:if="{{mode === 'CAMPUS_PASSWORD'}}">
+      <view class="field-label">本平台密码</view>
+      <view class="field"><input password="{{true}}" value="{{password}}" bindinput="onInput" data-field="password" placeholder="本平台密码" /></view>
+    </view>
+
+    <view wx:if="{{mode === 'CAMPUS_OTP'}}">
+      <view class="field-label">学校邮箱</view>
+      <view class="field"><input value="{{email}}" bindinput="onInput" data-field="email" placeholder="name@shu.edu.cn" /></view>
+      <view class="field"><input value="{{otp}}" bindinput="onInput" data-field="otp" placeholder="6 位验证码" /></view>
+      <view class="btn-outline send" bindtap="sendOtp">{{sending ? '发送中' : (sent ? '重新发送' : '发送验证码')}}</view>
+      <view class="field-label">首次登录设置本平台密码</view>
+      <view class="field"><input password="{{true}}" value="{{password}}" bindinput="onInput" data-field="password" placeholder="8-64 位，已设置过可留空" /></view>
+    </view>
+
+    <view class="btn-primary login" bindtap="login">登录</view>
+    <view class="btn-outline wechat" bindtap="wechatLogin">微信预览登录</view>
+  </view>
+
+  <view class="demo-note">这是搭子平台自己的密码，不是选课系统的密码。</view>
+  <view class="demo-note">微信预览登录只能浏览；报名和发布前需要绑定学号。</view>
+</view>

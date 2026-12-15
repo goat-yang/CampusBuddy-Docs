@@ -1,0 +1,10 @@
+<view class="page">
+  <activity-card
+    wx:for="{{favorites}}"
+    wx:key="id"
+    activity="{{item}}"
+    showReason="{{false}}"
+    bindtapcard="goDetail"
+  />
+  <empty-state wx:if="{{favorites.length === 0}}" text="还没有收藏的活动" />
+</view>

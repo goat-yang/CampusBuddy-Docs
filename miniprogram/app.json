@@ -1,6 +1,61 @@
 {
-  "pages": ["pages/index/index"],
+  "pages": [
+    "pages/index/index",
+    "pages/enrollments/enrollments",
+    "pages/activity/detail/detail",
+    "pages/activity/publish/publish",
+    "pages/activity/enroll/enroll",
+    "pages/message/message",
+    "pages/mine/mine",
+    "pages/mine/interests/interests",
+    "pages/mine/favorites/favorites",
+    "pages/mine/credit/credit",
+    "pages/login/login"
+  ],
   "window": {
-    "navigationBarTitleText": "CampusBuddy"
-  }
+    "navigationBarBackgroundColor": "#185FA5",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "CampusBuddy",
+    "backgroundColor": "#F5F7FA",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#8A94A6",
+    "selectedColor": "#185FA5",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/tabbar/home.png",
+        "selectedIconPath": "assets/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/enrollments/enrollments",
+        "text": "我的活动",
+        "iconPath": "assets/tabbar/enrollments.png",
+        "selectedIconPath": "assets/tabbar/enrollments-active.png"
+      },
+      {
+        "pagePath": "pages/activity/publish/publish",
+        "text": "发布",
+        "iconPath": "assets/tabbar/publish.png",
+        "selectedIconPath": "assets/tabbar/publish-active.png"
+      },
+      {
+        "pagePath": "pages/message/message",
+        "text": "消息",
+        "iconPath": "assets/tabbar/message.png",
+        "selectedIconPath": "assets/tabbar/message-active.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "assets/tabbar/mine.png",
+        "selectedIconPath": "assets/tabbar/mine-active.png"
+      }
+    ]
+  },
+  "style": "v2"
 }

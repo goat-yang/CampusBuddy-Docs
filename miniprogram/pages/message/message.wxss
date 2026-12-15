@@ -1,0 +1,20 @@
+.msg {
+  padding: 22rpx 24rpx;
+}
+
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #185fa5;
+}
+
+.content {
+  margin-top: 10rpx;
+  line-height: 1.6;
+}
+
+.foot {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+}
