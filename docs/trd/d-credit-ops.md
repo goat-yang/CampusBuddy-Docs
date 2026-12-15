@@ -18,5 +18,6 @@
 
 - 信用流水、站内信、评价、举报、敏感词、后台审核/用户/看板/日志已由 `backend/src/main/java/com/shu/campusbuddy/credit` 实现，建表脚本是 `backend/src/main/resources/db/migration/V4__d_credit_ops.sql`。
 - 信用分的权威来源是 `t_credit_record`；`t_user.credit_score` 是同一次调分事务内写入的查询缓存，缓存值必须与流水和一致，任何调分都不能绕过流水。
+- C 的 `RecoEvents.Invited` 在邀请事务提交后由 D 转成 `ACTIVITY_INVITE` 站内信；邀请表仍归 C，通知表仍归 D。
 - Knife4j 默认关闭（见 [D4](../17-weekly-board.md)）。本地把 `KNIFE4J_ENABLED=true` 后启动，在 `/doc.html` 查看；`Knife4jCoverageTest` 校验本 TRD 的 D 路径均出现在 `/v3/api-docs`。
 - Redis 键前缀约定见 `backend/README.md`；D 的写入限流当前是单进程内存窗口，预留前缀 `cb:d:`。
