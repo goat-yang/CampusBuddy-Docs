@@ -1,7 +1,6 @@
-const mock = require('../../../api/mock.js');
+const request = require('../../../api/request.js');
+const labels = require('../../../api/labels.js');
 
-// 静态原型：标签选项与已选 tagIds 都来自 mock，字段取自 OpenAPI Tag / Interests。
-// 接真实接口时：GET /users/me/interests 读，PUT /users/me/interests 写（tagIds 长度 3–10，带 Idempotency-Key）。
 const MIN = 3;
 const MAX = 10;
 
@@ -13,12 +12,18 @@ Page({
     canSubmit: false
   },
   onLoad: function () {
-    this.selected = mock.interests.tagIds.slice();
-    this.refresh();
+    this.selected = [];
+    const self = this;
+    request.get('/users/me/interests').then(function (data) {
+      self.selected = ((data && data.tagIds) || []).slice();
+      self.refresh();
+    }).catch(function () {
+      self.refresh();
+    });
   },
   refresh: function () {
     const self = this;
-    const tags = mock.interestTags.map(function (t) {
+    const tags = labels.TAGS.map(function (t) {
       return {
         id: t.id,
         name: t.name,
@@ -52,7 +57,8 @@ Page({
       wx.showToast({ title: '至少选 ' + MIN + ' 个标签', icon: 'none' });
       return;
     }
-    // 原型只演示交互：真实接入改为 request.put('/users/me/interests', { tagIds: this.selected })。
-    wx.showToast({ title: '已保存（演示）', icon: 'success' });
+    request.put('/users/me/interests', { tagIds: this.selected }).then(function () {
+      wx.showToast({ title: '已保存', icon: 'success' });
+    }).catch(function () {});
   }
 });

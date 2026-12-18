@@ -17,10 +17,12 @@
     </view>
 
     <view wx:if="{{mode === 'CAMPUS_OTP'}}">
-      <view class="field-label">学校邮箱</view>
-      <view class="field"><input value="{{email}}" bindinput="onInput" data-field="email" placeholder="name@shu.edu.cn" /></view>
+      <view class="field-label">邮箱</view>
+      <view class="field"><input value="{{email}}" bindinput="onInput" data-field="email" placeholder="name@qq.com" /></view>
       <view class="field"><input value="{{otp}}" bindinput="onInput" data-field="otp" placeholder="6 位验证码" /></view>
-      <view class="btn-outline send" bindtap="sendOtp">{{sent ? '重新发送（60秒后）' : '发送验证码'}}</view>
+      <view class="btn-outline send" bindtap="sendOtp">{{sending ? '发送中' : (sent ? '重新发送' : '发送验证码')}}</view>
+      <view class="field-label">首次登录设置本平台密码</view>
+      <view class="field"><input password="{{true}}" value="{{password}}" bindinput="onInput" data-field="password" placeholder="8-64 位，已设置过可留空" /></view>
     </view>
 
     <view class="btn-primary login" bindtap="login">登录</view>

@@ -1,4 +1,5 @@
-const mock = require('../../../api/mock.js');
+const request = require('../../../api/request.js');
+const labels = require('../../../api/labels.js');
 
 Page({
   data: {
@@ -6,11 +7,16 @@ Page({
     score: 0,
     creditText: ''
   },
-  onLoad: function () {
-    this.setData({
-      list: mock.creditLogs,
-      score: mock.me.creditScore,
-      creditText: mock.CREDIT_LABEL[mock.me.creditLevel] || mock.me.creditLevel
-    });
+  onShow: function () {
+    const self = this;
+    request.get('/users/me').then(function (me) {
+      self.setData({
+        score: me.creditScore,
+        creditText: labels.CREDIT_LABEL[me.creditLevel] || me.creditLevel || ''
+      });
+    }).catch(function () {});
+    request.get('/users/me/credit/logs', { pageNum: 1, pageSize: 20 }).then(function (page) {
+      self.setData({ list: (page && page.list) || [] });
+    }).catch(function () {});
   }
 });

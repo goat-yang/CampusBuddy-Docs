@@ -1,14 +1,20 @@
-const mock = require('../../api/mock.js');
+const request = require('../../api/request.js');
+const labels = require('../../api/labels.js');
 
 Page({
   data: {
     me: null,
     creditText: ''
   },
-  onLoad: function () {
-    this.setData({
-      me: mock.me,
-      creditText: mock.CREDIT_LABEL[mock.me.creditLevel] || mock.me.creditLevel
+  onShow: function () {
+    const self = this;
+    request.get('/users/me').then(function (me) {
+      self.setData({
+        me: me,
+        creditText: labels.CREDIT_LABEL[me.creditLevel] || me.creditLevel || ''
+      });
+    }).catch(function () {
+      self.setData({ me: null, creditText: '' });
     });
   },
   goCredit: function () {
@@ -24,6 +30,6 @@ Page({
     wx.navigateTo({ url: '/pages/login/login' });
   },
   placeholder: function (e) {
-    wx.showToast({ title: e.currentTarget.dataset.title + '（演示）', icon: 'none' });
+    wx.showToast({ title: (e.currentTarget.dataset.title || '该功能') + '还没接上', icon: 'none' });
   }
 });

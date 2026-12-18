@@ -30,6 +30,8 @@
     <view class="field"><input type="number" value="{{form.minNum}}" bindinput="onNumber" data-field="minNum" /></view>
     <view class="field-label">人数上限</view>
     <view class="field"><input type="number" value="{{form.maxNum}}" bindinput="onNumber" data-field="maxNum" /></view>
+    <view class="field" bindtap="toggleFlag" data-field="needConfirm">{{form.needConfirm ? '报名需要我确认：开' : '报名需要我确认：关'}}</view>
+    <view class="field" bindtap="toggleFlag" data-field="allowWaitlist">{{form.allowWaitlist ? '满员后可以候补：开' : '满员后可以候补：关'}}</view>
     <view class="field-label">报名截止时间</view>
     <view class="field"><input value="{{form.enrollDeadline}}" bindinput="onInput" data-field="enrollDeadline" placeholder="2026-11-29 19:00:00" /></view>
     <view class="demo-note">时间、人数与敏感词由服务端校验；这里只收集输入。</view>
@@ -39,9 +41,9 @@
     <view class="field-label">活动说明</view>
     <view class="field"><textarea value="{{form.description}}" bindinput="onInput" data-field="description" placeholder="说清楚做什么、怎么集合" /></view>
     <view class="field-label">标签（用逗号分隔，1–5 个）</view>
-    <view class="field"><input value="{{tagsText}}" bindinput="onTags" placeholder="跑步,夜跑" /></view>
+    <view class="field"><input value="{{tagsText}}" bindinput="onTags" placeholder="跑步,自习,拼饭" /></view>
     <view class="field-label">图片</view>
-    <view class="btn-outline" bindtap="pickImage">选择图片（演示）</view>
+    <view class="btn-outline" bindtap="pickImage">上传图片（{{form.imageUrls.length}}/3，jpg/png，不超过 8MB）</view>
   </view>
 
   <view wx:if="{{current === 4}}" class="card">
@@ -51,7 +53,7 @@
     <view class="sub mt">标签：{{tagsText || '无'}}</view>
     <view class="divider"></view>
     <view wx:if="{{!submitted}}" class="demo-note">提交后状态为 PENDING，进入审核队列；未审核通过不会出现在公开列表。</view>
-    <view wx:if="{{submitted}}" class="sub primary">状态：PENDING · 已提交审核（演示）</view>
+    <view wx:if="{{submitted}}" class="sub primary">状态：PENDING · 已提交审核</view>
   </view>
 
   <view class="row between actions">
