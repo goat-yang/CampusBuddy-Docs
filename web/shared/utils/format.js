@@ -7,6 +7,11 @@ export const TYPE_LABEL = {
   TRIP: "出行",
   CONTEST: "竞赛",
   FUN: "娱乐",
+  LECTURE: "讲座",
+  CLUB: "社团",
+  GAME: "游戏",
+  MUSIC: "音乐",
+  VOLUNTEER: "志愿",
   OTHER: "其他"
 };
 
@@ -18,6 +23,11 @@ export const TYPE_GRADIENT = {
   TRIP: "linear-gradient(135deg, #fff2cc 0%, #ffe0c2 100%)",
   CONTEST: "linear-gradient(135deg, #e8e3ff 0%, #dbd5ff 100%)",
   FUN: "linear-gradient(135deg, #ffe1ef 0%, #ffd4e5 100%)",
+  LECTURE: "linear-gradient(135deg, #e7f0ff 0%, #d9e4ff 100%)",
+  CLUB: "linear-gradient(135deg, #e5f6ef 0%, #d4efe4 100%)",
+  GAME: "linear-gradient(135deg, #ece7ff 0%, #ddd6ff 100%)",
+  MUSIC: "linear-gradient(135deg, #fff0e0 0%, #ffe0cc 100%)",
+  VOLUNTEER: "linear-gradient(135deg, #e7f7d8 0%, #d5efc4 100%)",
   OTHER: "linear-gradient(135deg, #eef0f2 0%, #e2e5e8 100%)"
 };
 
@@ -86,7 +96,8 @@ export const NOTIFY_TYPE = {
 export const ERROR_TEXT = {
   40001: "提交内容不合规，请检查后重试",
   40100: "登录已过期，请重新登录",
-  40300: "没有操作权限",
+  40300: "先绑定学号才能继续",
+  40301: "信用分不足，暂时不能发布或报名",
   40400: "内容不存在或已删除",
   40901: "活动当前状态不允许该操作",
   40902: "你已经报名过这个活动",
@@ -130,6 +141,7 @@ export function reasonTypeLabel(reasonType) {
 }
 
 export function reportStatusLabel(status) {
+  if (status === "HANDLED") return "已处理";
   return REPORT_STATUS[status] || status || "待处理";
 }
 

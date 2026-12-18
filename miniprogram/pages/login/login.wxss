@@ -1,0 +1,46 @@
+.brand {
+  margin-top: 40rpx;
+  font-size: 44rpx;
+  font-weight: 500;
+  color: #0c447c;
+  text-align: center;
+}
+
+.slogan {
+  text-align: center;
+  color: #6b7688;
+  font-size: 26rpx;
+  margin-bottom: 36rpx;
+}
+
+.modes {
+  border-bottom: 1rpx solid #e8ecf2;
+  margin-bottom: 20rpx;
+}
+
+.mode {
+  width: 50%;
+  text-align: center;
+  color: #8a94a6;
+  font-size: 27rpx;
+  padding-bottom: 14rpx;
+}
+
+.mode-on {
+  color: #185fa5;
+  border-bottom: 4rpx solid #185fa5;
+}
+
+.send {
+  font-size: 25rpx;
+  padding: 14rpx 0;
+  margin-bottom: 8rpx;
+}
+
+.login {
+  margin-top: 24rpx;
+}
+
+.wechat {
+  margin-top: 16rpx;
+}

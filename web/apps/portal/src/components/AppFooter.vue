@@ -10,7 +10,7 @@ import { RouterLink } from "vue-router";
           <span class="dot" />
           <span>CampusBuddy 校园搭子</span>
         </div>
-        <p class="decline">演示数据，非真实校园运营结果。页面中的活动、用户与信用分均为虚构。</p>
+        <p class="decline">课程项目。活动由同学发布，页面展示的是后端返回的数据。</p>
       </div>
 
       <div class="foot-col">

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "信用流水",
+  "usingComponents": {
+    "empty-state": "/components/empty-state/index"
+  }
+}

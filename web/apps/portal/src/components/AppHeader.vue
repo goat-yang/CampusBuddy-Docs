@@ -41,7 +41,7 @@ function logout() {
           <button class="btn btn-quiet btn-sm" type="button" @click="logout">退出</button>
         </template>
         <template v-else>
-          <span class="hint">演示环境</span>
+          <span class="hint">未登录</span>
           <RouterLink :to="{ path: '/login', query: { redirect: route.fullPath } }" class="btn btn-primary btn-sm">
             登录
           </RouterLink>

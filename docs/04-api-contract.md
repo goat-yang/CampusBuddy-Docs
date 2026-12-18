@@ -1,6 +1,6 @@
 # 公共接口契约 v1.0
 
-小程序、Web 用户端、管理后台共用前缀 `/api/v1`。**字段名、类型、枚举、HTTP 与 `code` 以 [contracts/openapi.yaml](../contracts/openapi.yaml) 为真源**；本文写行为、状态机与所有权。Agent 先读 [AGENT_CONTRACT.md](../contracts/AGENT_CONTRACT.md)。服务尚未实现。
+小程序、Web 用户端、管理后台共用前缀 `/api/v1`。**字段名、类型、枚举、HTTP 与 `code` 以 [contracts/openapi.yaml](../contracts/openapi.yaml) 为真源**；本文写行为、状态机与所有权。Agent 先读 [AGENT_CONTRACT.md](../contracts/AGENT_CONTRACT.md)。认证与用户（A）、活动与报名（B）、推荐（C）、信用与后台（D）已实现，共 46 条后端接口；小程序与 Web 尚未实现。
 
 ## 1. 调用与封套
 
@@ -22,7 +22,8 @@
 | 200 | 0 | 成功 |
 | 400 | 40001 | 参数校验失败，`message` 指出字段 |
 | 401 | 40100 | 未登录或令牌过期 |
-| 403 | 40300 | 已登录无权限 |
+| 403 | 40300 | 已登录无权限。未绑定学号时文案包含「先绑定学号」 |
+| 403 | 40301 | 信用分不足，不能发布或报名 |
 | 404 | 40400 | 不存在或不属于你 |
 | 409 | 40901 活动状态不允许；40902 重复报名；40903 已满员；40904 时间冲突；40905 幂等键内容不一致 | |
 | 429 | 42900 | 限流或每日发布上限 |
@@ -37,8 +38,6 @@
 
 **ActivityCard** `{ id, title, type, tags, campus, place, startTime, endTime, enrollDeadline, minNum, maxNum, enrollNum, remainCount, status, cover, publisher, reason }`  
 `reason` 仅推荐接口有值，列表接口为 `null`。`type`：`MEAL|SPORT|STUDY|TRIP|CONTEST|FUN|OTHER`。
-
-`minNum`、`maxNum`、`enrollNum`、`remainCount` 都按含发起人的总人数计算：发布成功即视为发起人已报名，`enrollNum` 初始为 1，`remainCount = maxNum - 1`。成团条件是 `enrollNum >= minNum`。发起人不需要也不能再次报名，不能取消报名，也不能被移出名单。
 
 **ActivityDetail** 在 Card 上增加 `{ description, images, publisherProfile, myEnrollmentStatus, waitNum }`。
 
@@ -120,8 +119,6 @@
 | 21 | POST | /activities/{id}/finish | `{ "records": [{ "userId", "present": true\|false }] }` 未出现的人保持待结算 | `{ "marked", "unsettled" }` |
 
 报名顺序：状态为 `SIGNUP` 或 `GROUPED` → 未截止 → 未重复 → 未满员 → 时间冲突 → 信用门槛（P1 交付后低于 40 不能报名）→ 非黑名单。未打开「需要确认」则记为 `APPROVED` 并占名额；打开则先记 `APPLYING`，不占正式名额，通过后才占。满员且候补关闭 → 40903。冲突 → 40904，`message` 含冲突活动标题与时间。`APPROVE`/`REJECT` 只用于打开了「需要确认」的活动。
-
-发起人已由发布流程写入 `APPROVED` 报名，再次报名走 40902；取消报名返回 40300 并提示下架活动；审核接口对发起人记录返回 40300。名单接口返回发起人。`/users/me/activities?role=enrolled` 不返回自己发布的活动，避免与「我的发布」重复。
 
 ### 推荐（7）C
 

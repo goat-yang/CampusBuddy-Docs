@@ -1,11 +1,14 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { activityApi } from "@shared/api/endpoints.js";
+import DateTimeField from "@shared/components/DateTimeField.vue";
 import { CAMPUS_LABEL, TYPE_LABEL, parseTime, toApiTime } from "@shared/utils/format.js";
 import { TAG_LIBRARY } from "@shared/utils/tags.js";
+import { useAuthStore } from "@shared/stores/auth.js";
 import { useToastStore } from "@shared/stores/toast.js";
 
+const auth = useAuthStore();
 const toast = useToastStore();
 
 const STEPS = [
@@ -24,7 +27,7 @@ const errors = reactive({});
 
 const form = reactive({
   title: "",
-  type: "SPORT",
+  type: "",
   tagIds: [],
   campus: "BAOSHAN",
   place: "",
@@ -35,14 +38,36 @@ const form = reactive({
   minNum: 3,
   maxNum: 6,
   needConfirm: false,
+  allowWaitlist: true,
   description: "",
   imageUrls: []
 });
 
 const current = computed(() => STEPS[step.value - 1]);
+const publishBlocked = computed(() => {
+  const status = auth.me && auth.me.status;
+  return status === "BANNED_PUBLISH" || status === "BANNED_ALL";
+});
+
+onMounted(() => {
+  auth.fetchMe(true).catch(() => {});
+});
+const visibleTags = computed(() => TAG_LIBRARY.filter((tag) => tag.category === form.type));
+const customName = ref("");
+const extraTags = ref([]);
+const addingTag = ref(false);
 
 function clearError(key) {
   delete errors[key];
+}
+
+function selectType(key) {
+  if (form.type === key) return;
+  form.type = key;
+  clearError("type");
+  const allowed = new Set(visibleTags.value.map((tag) => tag.id));
+  form.tagIds = form.tagIds.filter((id) => allowed.has(id) || extraTags.value.some((tag) => tag.id === id));
+  clearError("tagIds");
 }
 
 function toggleTag(id) {
@@ -58,16 +83,54 @@ function toggleTag(id) {
   clearError("tagIds");
 }
 
+async function addCustomTag() {
+  const name = customName.value.trim();
+  if (!name) return;
+  clearError("tagIds");
+  const known = TAG_LIBRARY.find((tag) => tag.name === name) || extraTags.value.find((tag) => tag.name === name);
+  if (known) {
+    if (known.category && known.category !== form.type) {
+      errors.tagIds = `「${name}」属于${TYPE_LABEL[known.category] || "其他"}，请先切换活动类型`;
+      return;
+    }
+    if (!form.tagIds.includes(known.id)) toggleTag(known.id);
+    customName.value = "";
+    return;
+  }
+  if (!/^[\u4e00-\u9fffA-Za-z0-9]{2,8}$/.test(name)) {
+    errors.tagIds = "自定义标签需要 2 到 8 个汉字、字母或数字";
+    return;
+  }
+  if (form.tagIds.length >= 5) {
+    errors.tagIds = "最多选择 5 个标签";
+    return;
+  }
+  addingTag.value = true;
+  try {
+    const data = await activityApi.resolveTag(name);
+    if (!extraTags.value.some((tag) => tag.id === data.id) && !TAG_LIBRARY.some((tag) => tag.id === data.id)) {
+      extraTags.value.push({ id: data.id, name: data.name });
+    }
+    if (!form.tagIds.includes(data.id)) form.tagIds.push(data.id);
+    customName.value = "";
+  } catch (e) {
+    errors.tagIds = e.message || "自定义标签添加失败";
+  } finally {
+    addingTag.value = false;
+  }
+}
+
 function toDate(value) {
-  return value ? new Date(value) : null;
+  return parseTime(value);
 }
 
 function validateStep(no) {
   if (no === 1) {
     const title = form.title.trim();
     if (title.length < 2 || title.length > 40) errors.title = "标题需要 2–40 个字";
-    if (!form.tagIds.length || form.tagIds.length > 5) errors.tagIds = "请选择 1–5 个标签";
-    return !errors.title && !errors.tagIds;
+    if (!form.type) errors.type = "请先选择活动类型";
+    else if (!form.tagIds.length || form.tagIds.length > 5) errors.tagIds = "请选择 1–5 个标签";
+    return !errors.title && !errors.type && !errors.tagIds;
   }
 
   if (no === 2) {
@@ -130,8 +193,8 @@ async function onFile(event) {
     errors.imageUrls = "仅支持 jpg 或 png";
     return;
   }
-  if (file.size > 2 * 1024 * 1024) {
-    errors.imageUrls = "图片不能超过 2MB";
+  if (file.size > 8 * 1024 * 1024) {
+    errors.imageUrls = "图片不能超过 8MB";
     return;
   }
   if (form.imageUrls.length >= 3) {
@@ -182,6 +245,7 @@ async function submit() {
       maxNum: Number(form.maxNum),
       imageUrls: form.imageUrls,
       needConfirm: form.needConfirm,
+      allowWaitlist: form.allowWaitlist,
       status: "PENDING"
     });
     result.value = data;
@@ -198,9 +262,11 @@ function restart() {
   result.value = null;
   step.value = 1;
   submitError.value = "";
+  customName.value = "";
+  extraTags.value = [];
   Object.assign(form, {
     title: "",
-    type: "SPORT",
+    type: "",
     tagIds: [],
     campus: "BAOSHAN",
     place: "",
@@ -211,6 +277,7 @@ function restart() {
     minNum: 3,
     maxNum: 6,
     needConfirm: false,
+    allowWaitlist: true,
     description: "",
     imageUrls: []
   });
@@ -231,7 +298,15 @@ function restart() {
           <RouterLink to="/me/published" class="btn btn-primary">查看我的发布</RouterLink>
           <button class="btn btn-ghost" type="button" @click="restart">再发一个</button>
         </div>
-        <p class="decline">演示环境：不会真的有人审核，可在运营后台 5174 端口完成审核流程。</p>
+        <p class="decline">审核在运营后台 /ops/ 完成。通过之前不会出现在公开列表。</p>
+      </section>
+    </template>
+
+    <template v-else-if="publishBlocked">
+      <section class="result card card-pad">
+        <h1>账号已被限制发布活动</h1>
+        <p>运营管理员限制了这个账号的发布。限制解除后才能再发起活动。</p>
+        <RouterLink to="/" class="btn btn-ghost">回首页</RouterLink>
       </section>
     </template>
 
@@ -294,18 +369,19 @@ function restart() {
                   class="chip"
                   :class="{ 'is-active': form.type === key }"
                   type="button"
-                  @click="form.type = key"
+                  @click="selectType(key)"
                 >
                   {{ label }}
                 </button>
               </div>
+              <span v-if="errors.type" class="field-error">{{ errors.type }}</span>
             </div>
 
-            <div class="field">
-              <span class="field-label">标签（1–5 个，已选 {{ form.tagIds.length }}）</span>
+            <div v-if="form.type" class="field">
+              <span class="field-label">{{ TYPE_LABEL[form.type] }}标签（1–5 个，已选 {{ form.tagIds.length }}）</span>
               <div class="chip-row">
                 <button
-                  v-for="tag in TAG_LIBRARY"
+                  v-for="tag in visibleTags"
                   :key="tag.id"
                   class="chip"
                   :class="{ 'is-active': form.tagIds.includes(tag.id) }"
@@ -314,6 +390,35 @@ function restart() {
                 >
                   {{ tag.name }}
                 </button>
+              </div>
+              <div class="custom-tag">
+                <span class="field-label">自定义标签</span>
+                <div v-if="extraTags.length" class="chip-row">
+                  <button
+                    v-for="tag in extraTags"
+                    :key="tag.id"
+                    class="chip"
+                    :class="{ 'is-active': form.tagIds.includes(tag.id) }"
+                    type="button"
+                    @click="toggleTag(tag.id)"
+                  >
+                    {{ tag.name }}
+                  </button>
+                </div>
+                <div class="custom-row">
+                  <input
+                    v-model="customName"
+                    class="input"
+                    type="text"
+                    maxlength="8"
+                    placeholder="例如：夜跑、拼车"
+                    @keyup.enter="addCustomTag"
+                  />
+                  <button class="btn btn-ghost" type="button" :disabled="addingTag" @click="addCustomTag">
+                    {{ addingTag ? "添加中" : "添加" }}
+                  </button>
+                </div>
+                <span class="field-hint">和已有标签重名会直接选中它，推荐照常匹配。全新的名字只显示在活动上，不参与兴趣推荐。</span>
               </div>
               <span v-if="errors.tagIds" class="field-error">{{ errors.tagIds }}</span>
             </div>
@@ -359,34 +464,31 @@ function restart() {
             <div class="grid-3">
               <label class="field">
                 <span class="field-label">开始时间</span>
-                <input
+                <DateTimeField
                   v-model="form.startInput"
-                  class="input"
-                  :class="{ 'is-error': errors.startInput }"
-                  type="datetime-local"
-                  @input="clearError('startInput')"
+                  :invalid="!!errors.startInput"
+                  placeholder="请选择开始时间"
+                  @update:model-value="clearError('startInput')"
                 />
                 <span v-if="errors.startInput" class="field-error">{{ errors.startInput }}</span>
               </label>
               <label class="field">
                 <span class="field-label">结束时间</span>
-                <input
+                <DateTimeField
                   v-model="form.endInput"
-                  class="input"
-                  :class="{ 'is-error': errors.endInput }"
-                  type="datetime-local"
-                  @input="clearError('endInput')"
+                  :invalid="!!errors.endInput"
+                  placeholder="请选择结束时间"
+                  @update:model-value="clearError('endInput')"
                 />
                 <span v-if="errors.endInput" class="field-error">{{ errors.endInput }}</span>
               </label>
               <label class="field">
                 <span class="field-label">报名截止</span>
-                <input
+                <DateTimeField
                   v-model="form.deadlineInput"
-                  class="input"
-                  :class="{ 'is-error': errors.deadlineInput }"
-                  type="datetime-local"
-                  @input="clearError('deadlineInput')"
+                  :invalid="!!errors.deadlineInput"
+                  placeholder="请选择报名截止时间"
+                  @update:model-value="clearError('deadlineInput')"
                 />
                 <span v-if="errors.deadlineInput" class="field-error">{{ errors.deadlineInput }}</span>
               </label>
@@ -434,6 +536,13 @@ function restart() {
                 <em>开启后报名先进入待确认，通过前不占名额。</em>
               </span>
             </label>
+            <label class="switch-row">
+              <input v-model="form.allowWaitlist" type="checkbox" />
+              <span>
+                <strong>满员后可以候补</strong>
+                <em>关闭后名额满了就不能再报名。候补不占名额。</em>
+              </span>
+            </label>
           </div>
 
           <div v-else class="form-body">
@@ -452,7 +561,7 @@ function restart() {
             </label>
 
             <div class="field">
-              <span class="field-label">活动图片（选填，最多 3 张，jpg/png 且不超过 2MB）</span>
+              <span class="field-label">活动图片（选填，最多 3 张，jpg/png 且不超过 8MB）</span>
               <div class="upload-row">
                 <label class="btn btn-ghost btn-sm upload-btn">
                   {{ uploading ? "上传中" : "选择图片" }}
@@ -601,9 +710,39 @@ function restart() {
   gap: 16px;
 }
 
+.tag-group {
+  margin-top: 12px;
+}
+
+.tag-group h3 {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.custom-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.custom-row {
+  display: flex;
+  gap: 8px;
+}
+
+.custom-row .input {
+  flex: 1;
+}
+
 .tips {
   font-size: 12px;
   color: var(--ink-soft);
+}
+
+.switch-row + .switch-row {
+  margin-top: 10px;
 }
 
 .switch-row {

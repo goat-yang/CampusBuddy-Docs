@@ -6,7 +6,9 @@ import ActivityCard from "@shared/components/ActivityCard.vue";
 import LoadingBlock from "@shared/components/LoadingBlock.vue";
 import ErrorBlock from "@shared/components/ErrorBlock.vue";
 import EmptyState from "@shared/components/EmptyState.vue";
+import { getToken } from "@shared/api/client.js";
 import { activityApi, recoApi } from "@shared/api/endpoints.js";
+import { trackClick, trackImpressions } from "@shared/api/recoTrack.js";
 import { useAuthStore } from "@shared/stores/auth.js";
 
 const auth = useAuthStore();
@@ -35,12 +37,18 @@ function chipLink(chip) {
 }
 
 async function loadReco() {
+  if (!getToken()) {
+    recoList.value = [];
+    recoLoading.value = false;
+    return;
+  }
   recoLoading.value = true;
   recoError.value = "";
   try {
     const data = await recoApi.forYou({ scene: "home", pageNum: 1, pageSize: 6 });
     recoList.value = data.list || [];
     recoDegraded.value = !!data.degraded;
+    trackImpressions(recoList.value, "home");
   } catch (e) {
     recoError.value = e.message || "推荐加载失败";
   } finally {
@@ -54,6 +62,7 @@ async function loadHot() {
   try {
     const data = await activityApi.hot(6);
     hotList.value = data.list || [];
+    trackImpressions(hotList.value, "home");
   } catch (e) {
     hotError.value = e.message || "热门活动加载失败";
   } finally {
@@ -116,7 +125,13 @@ onMounted(() => {
         @action="$router.push('/publish')"
       />
       <div v-else class="grid-cards">
-        <ActivityCard v-for="item in recoList" :key="item.id" :activity="item" show-reason />
+        <ActivityCard
+          v-for="(item, index) in recoList"
+          :key="item.id"
+          :activity="item"
+          show-reason
+          @open="trackClick(item, index, 'home')"
+        />
       </div>
     </section>
 
@@ -138,7 +153,12 @@ onMounted(() => {
         @action="$router.push('/publish')"
       />
       <div v-else class="grid-cards">
-        <ActivityCard v-for="item in hotList" :key="item.id" :activity="item" />
+        <ActivityCard
+          v-for="(item, index) in hotList"
+          :key="item.id"
+          :activity="item"
+          @open="trackClick(item, index, 'home')"
+        />
       </div>
     </section>
 

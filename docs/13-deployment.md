@@ -21,7 +21,7 @@ flowchart LR
 | 端 | 怎么用 |
 | --- | --- |
 | 后端 | 本机或一台云主机，在 `deploy/` 执行 `docker compose up mysql redis`；API 能编译后再加 `--profile app`。端口 8080。 |
-| 网页用户端 / 后台 | 开发用 Vite（5173 / 5174）；部署用 `deploy/nginx.conf`，用户端 80、后台 8081，先 `npm run build:portal` 与 `npm run build:admin` 再 `docker compose --env-file ../.env --profile app up -d --build`。见 [deploy/README](../deploy/README.md)。 |
+| 网页用户端 / 后台 | Vite 开发服务器或 Nginx 静态资源。浏览器打开 `http://服务器IP:80` 或 `http://localhost:5173`。同学用同一局域网地址即可。 |
 | 小程序 | 微信开发者工具导入项目；详情里勾选「不校验合法域名」。手机扫工具里的预览/调试二维码。`app.js` 里 `apiBase` 填电脑的局域网 IP（手机和电脑同一 Wi-Fi）或云主机 IP。 |
 
 注意：真机预览时，手机访问的是电脑 IP，防火墙要放行 8080/80。不要用 `localhost`，那是手机自己。开发阶段 CORS 允许该 IP；小程序 request 不走浏览器 CORS，但仍要这个 IP 能连上后端。

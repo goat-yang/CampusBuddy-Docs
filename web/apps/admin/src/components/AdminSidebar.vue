@@ -8,14 +8,21 @@ const auth = useAuthStore();
 const toast = useToastStore();
 const router = useRouter();
 
-const navs = [
+const allNavs = [
   { to: "/review", label: "审核工作台", hint: "活动待审核" },
-  { to: "/users", label: "用户管理", hint: "状态与信用" },
-  { to: "/reports", label: "举报工单", hint: "核实与处理" },
+  { to: "/words", label: "敏感词", hint: "词库增删" },
+  { to: "/reports", label: "举报工单", hint: "24 小时时限" },
+  { to: "/appeals", label: "扣分申诉", hint: "冲正不删原记录" },
+  { to: "/users", label: "用户管理", hint: "状态、角色与信用" },
+  { to: "/settings", label: "运行参数", hint: "上限与门槛" },
   { to: "/reco-config", label: "推荐参数", hint: "权重与缓存" },
   { to: "/dashboard", label: "数据看板", hint: "指标与分布" },
   { to: "/logs", label: "操作日志", hint: "后台留痕" }
 ];
+
+const navs = computed(() =>
+  auth.role === "REVIEWER" ? allNavs.filter((item) => ["/review", "/words", "/reports"].includes(item.to)) : allNavs
+);
 
 const nickname = computed(() => (auth.me && auth.me.nickname) || "运营管理员");
 

@@ -59,6 +59,12 @@ const routes = [
         meta: { title: "我的收藏" }
       },
       {
+        path: "footprints",
+        name: "me-footprints",
+        component: () => import("./views/me/FootprintsView.vue"),
+        meta: { title: "浏览足迹" }
+      },
+      {
         path: "notifications",
         name: "me-notifications",
         component: () => import("./views/me/NotificationsView.vue"),

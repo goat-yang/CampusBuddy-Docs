@@ -1508,7 +1508,7 @@ components:
       properties:
         code:
           type: integer
-          enum: [40001, 40100, 40300, 40400, 40901, 40902, 40903, 40904, 40905, 42900, 50000]
+          enum: [40001, 40100, 40300, 40301, 40400, 40901, 40902, 40903, 40904, 40905, 42900, 50000]
         message:
           type: string
         data:
@@ -1585,16 +1585,12 @@ components:
           $ref: "#/components/schemas/DateTimeString"
         minNum:
           type: integer
-          description: 含发起人的成团总人数下限
         maxNum:
           type: integer
-          description: 含发起人的总人数上限
         enrollNum:
           type: integer
-          description: 已报名总人数，含发起人；发布成功即为 1
         remainCount:
           type: integer
-          description: 剩余名额，等于 maxNum - enrollNum
         status:
           $ref: "#/components/schemas/ActivityStatus"
         cover:
@@ -1728,7 +1724,7 @@ components:
         - $ref: "#/components/schemas/UserBrief"
         - type: object
           additionalProperties: false
-          required: [campusIdMasked, grade, major, campus, bio, emailMasked]
+          required: [campusIdMasked, grade, major, campus, bio, emailMasked, status]
           properties:
             campusIdMasked:
               type: string
@@ -1748,6 +1744,9 @@ components:
             emailMasked:
               type: string
               example: "2412****@shu.edu.cn"
+            status:
+              type: string
+              enum: [NORMAL, BANNED_PUBLISH, BANNED_ENROLL, BANNED_ALL]
     UpdateMeRequest:
       type: object
       additionalProperties: false
@@ -1882,12 +1881,10 @@ components:
         minNum:
           type: integer
           minimum: 2
-          description: 含发起人的成团总人数下限
         maxNum:
           type: integer
           minimum: 2
           maximum: 20
-          description: 含发起人的总人数上限；发布成功即占用 1 个名额
         imageUrls:
           type: array
           items:
@@ -2609,6 +2606,15 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Report"
+    AdminUser:
+      allOf:
+        - $ref: "#/components/schemas/Me"
+        - type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [NORMAL, BANNED_PUBLISH, BANNED_ENROLL, BANNED_ALL]
     AdminUserPageEnvelope:
       allOf:
         - $ref: "#/components/schemas/EnvelopeBase"
@@ -2624,7 +2630,7 @@ components:
                 list:
                   type: array
                   items:
-                    $ref: "#/components/schemas/Me"
+                    $ref: "#/components/schemas/AdminUser"
     AdminReportPageEnvelope:
       allOf:
         - $ref: "#/components/schemas/EnvelopeBase"

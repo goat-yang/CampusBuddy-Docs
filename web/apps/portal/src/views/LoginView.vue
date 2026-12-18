@@ -54,7 +54,7 @@ async function sendOtp() {
       campusId: form.campusId.trim(),
       email: form.email.trim()
     });
-    otpTip.value = `验证码已发送，${data.ttlSec || 300} 秒内有效。演示环境固定为 123456。`;
+    otpTip.value = `验证码已发到邮箱，${data.ttlSec || 300} 秒内有效。`;
     enableCooldown(60);
   } catch (e) {
     error.value = e.message || codeText(e.code);
@@ -70,7 +70,7 @@ async function submit() {
     return;
   }
   if (!isPassword.value && (!form.campusId.trim() || !form.email.trim() || !/^\d{6}$/.test(form.otp))) {
-    error.value = "请填写学号、学校邮箱与 6 位验证码";
+    error.value = "请填写学号、邮箱与 6 位验证码";
     return;
   }
   loading.value = true;
@@ -85,7 +85,8 @@ async function submit() {
           mode: "CAMPUS_OTP",
           campusId: form.campusId.trim(),
           email: form.email.trim(),
-          otp: form.otp
+          otp: form.otp,
+          ...(form.password ? { password: form.password } : {})
         };
     await auth.login(payload);
     toast.success("登录成功");
@@ -162,14 +163,14 @@ async function submit() {
                 placeholder="本平台密码，不是学校统一身份密码"
               />
             </label>
-            <p class="note">第一次使用请改用邮箱验证码登录，登录后可在个人中心设置平台密码。</p>
+            <p class="note">第一次使用请改用邮箱验证码，并在同一页设置 8 到 64 位平台密码。</p>
           </template>
 
           <template v-else>
             <label class="field">
-              <span class="field-label">学校邮箱</span>
+              <span class="field-label">邮箱</span>
               <div class="inline">
-                <input v-model="form.email" class="input" type="email" autocomplete="email" placeholder="学号@shu.edu.cn" />
+                <input v-model="form.email" class="input" type="email" autocomplete="email" placeholder="name@qq.com" />
                 <button class="btn btn-ghost" type="button" :disabled="!canSendOtp" @click="sendOtp">
                   {{ cooldown > 0 ? `${cooldown}s 后重发` : sending ? "发送中" : "发送验证码" }}
                 </button>
@@ -178,6 +179,16 @@ async function submit() {
             <label class="field">
               <span class="field-label">验证码</span>
               <input v-model="form.otp" class="input" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字" />
+            </label>
+            <label class="field">
+              <span class="field-label">首次登录设置平台密码</span>
+              <input
+                v-model="form.password"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="8-64 位，已经设置过可以留空"
+              />
             </label>
             <p v-if="otpTip" class="note ok">{{ otpTip }}</p>
           </template>
@@ -190,12 +201,12 @@ async function submit() {
         </form>
 
         <div class="demo">
-          <p class="demo-title">演示账号</p>
-          <p>学生端：20250001、20250002、20250003，密码均为 campusbuddy</p>
-          <p>也可用学校邮箱验证码 123456 登录；运营后台使用 admin / admin123，从 5174 端口进入</p>
+          <p class="demo-title">怎么登录</p>
+          <p>使用学号和本平台密码。第一次请用邮箱收验证码，并设置平台密码。验证码不是固定数字。</p>
+          <p>运营后台在同一域名的 /ops/ 下，需要管理员账号。</p>
         </div>
 
-        <p class="decline">演示数据，非真实校园运营结果。不会收集真实学号与密码。</p>
+        <p class="decline">这是课程项目。密码只用于本平台，不是学校统一身份认证密码。</p>
       </section>
     </div>
   </div>

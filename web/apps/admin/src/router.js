@@ -1,12 +1,8 @@
 import { createRouter, createWebHistory } from "vue-router";
-import { getToken } from "@shared/api/client.js";
+import { getStoredRole, getToken } from "@shared/api/client.js";
 
 function isAdmin() {
-  try {
-    return localStorage.getItem("cb_role") === "ADMIN";
-  } catch (e) {
-    return false;
-  }
+  return ["ADMIN", "SUPER", "REVIEWER"].includes(getStoredRole());
 }
 
 const routes = [
@@ -24,10 +20,28 @@ const routes = [
     meta: { requiresAdmin: true, title: "审核工作台" }
   },
   {
+    path: "/words",
+    name: "words",
+    component: () => import("./views/WordsView.vue"),
+    meta: { requiresAdmin: true, title: "敏感词" }
+  },
+  {
     path: "/users",
     name: "users",
     component: () => import("./views/UsersView.vue"),
     meta: { requiresAdmin: true, title: "用户管理" }
+  },
+  {
+    path: "/appeals",
+    name: "appeals",
+    component: () => import("./views/AppealsView.vue"),
+    meta: { requiresAdmin: true, title: "扣分申诉" }
+  },
+  {
+    path: "/settings",
+    name: "settings",
+    component: () => import("./views/SettingsView.vue"),
+    meta: { requiresAdmin: true, title: "运行参数" }
   },
   {
     path: "/reports",
@@ -60,7 +74,7 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior: () => ({ top: 0 })
 });

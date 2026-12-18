@@ -1,0 +1,4 @@
+<view class="nb-wrap">
+  <view class="nb-mark"></view>
+  <view class="nb-text">{{text}}</view>
+</view>

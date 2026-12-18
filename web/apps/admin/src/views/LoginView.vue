@@ -90,11 +90,11 @@ async function submit() {
         </form>
 
         <div class="demo">
-          <p>演示账号：admin / admin123</p>
+          <p>使用角色为 ADMIN 的学号和本平台密码。</p>
           <p>学生账号无法进入后台，服务端会拒绝非 ADMIN 令牌。</p>
         </div>
 
-        <p class="decline">演示数据，非真实校园运营结果。</p>
+        <p class="decline">课程项目。后台只接受服务端签发的管理员令牌。</p>
       </div>
     </section>
   </div>

@@ -17,6 +17,7 @@ import { useToastStore } from "@shared/stores/toast.js";
 
 const toast = useToastStore();
 
+const summary = ref(null);
 const statusFilter = ref("");
 const list = ref([]);
 const total = ref(0);
@@ -30,9 +31,13 @@ const form = reactive({ action: "CONFIRM", result: "" });
 const busy = ref(false);
 const formError = ref("");
 
+function closed(status) {
+  return status === "CONFIRMED" || status === "DENIED" || status === "HANDLED";
+}
+
 function tone(status) {
   if (status === "CONFIRMED") return "badge-danger";
-  if (status === "DENIED") return "badge";
+  if (status === "DENIED" || status === "HANDLED") return "badge";
   if (status === "PROCESSING") return "badge-warn";
   return "badge-warn";
 }
@@ -43,10 +48,14 @@ async function load(page = pageNum.value) {
   try {
     const query = { pageNum: page, pageSize };
     if (statusFilter.value) query.status = statusFilter.value;
-    const data = await adminApi.reports(query);
+    const [data, sum] = await Promise.all([
+      adminApi.reports(query),
+      adminApi.reportSummary().catch(() => null)
+    ]);
     list.value = data.list || [];
     total.value = data.total || 0;
     pageNum.value = page;
+    if (sum) summary.value = sum;
   } catch (e) {
     error.value = e.message || "举报列表加载失败";
   } finally {
@@ -57,6 +66,16 @@ async function load(page = pageNum.value) {
 function changeFilter(value) {
   statusFilter.value = value;
   load(1);
+}
+
+async function claim(item) {
+  try {
+    await adminApi.claimReport(item.id);
+    toast.success("已认领，请在 24 小时时限内处理");
+    await load(pageNum.value);
+  } catch (e) {
+    toast.error(e.message || "认领失败");
+  }
 }
 
 function openHandle(item) {
@@ -86,7 +105,14 @@ async function submit() {
   }
 }
 
-onMounted(() => load(1));
+onMounted(async () => {
+  try {
+    summary.value = await adminApi.reportSummary();
+  } catch (e) {
+    summary.value = null;
+  }
+  load(1);
+});
 </script>
 
 <template>
@@ -96,8 +122,7 @@ onMounted(() => load(1));
         <span class="eyebrow">举报工单</span>
         <h1>举报处理</h1>
         <p class="desc">核实后选择认定或未认定，处理结果会同步给举报人。认定后可在用户管理中调分。</p>
-      </div>
-      <div class="chip-row">
+        <div class="chip-row">
         <button class="chip" :class="{ 'is-active': !statusFilter }" type="button" @click="changeFilter('')">
           全部
         </button>
@@ -111,8 +136,24 @@ onMounted(() => load(1));
         >
           {{ label }}
         </button>
+        </div>
       </div>
     </header>
+
+    <section v-if="summary" class="stats">
+      <div>
+        <span>未处理</span>
+        <strong class="mono-nums">{{ summary.open }}</strong>
+      </div>
+      <div>
+        <span>超过 24 小时</span>
+        <strong class="mono-nums">{{ summary.overdue }}</strong>
+      </div>
+      <div>
+        <span>平均处理时长</span>
+        <strong class="mono-nums">{{ summary.avgHandleMinutes == null ? "—" : summary.avgHandleMinutes + " 分钟" }}</strong>
+      </div>
+    </section>
 
     <LoadingBlock v-if="loading" variant="list" :rows="4" />
     <ErrorBlock v-else-if="error" :message="error" @retry="load(pageNum)" />
@@ -124,6 +165,9 @@ onMounted(() => load(1));
             <span class="badge" :class="tone(item.status)">{{ reportStatusLabel(item.status) }}</span>
             <span class="badge">{{ item.targetType === "ACTIVITY" ? "活动" : "用户" }} #{{ item.targetId }}</span>
             <span class="muted small">{{ reasonTypeLabel(item.reasonType) }}</span>
+            <span v-if="item.overdue" class="badge badge-danger">超过 24 小时</span>
+            <span v-else-if="item.dueTime" class="muted small">时限 {{ item.dueTime }}</span>
+            <span v-if="item.claimed" class="badge">已认领</span>
             <span class="muted small mono-nums ticket-time">{{ formatDateTime(item.createTime) }}</span>
           </div>
           <p class="content">{{ item.content }}</p>
@@ -132,7 +176,15 @@ onMounted(() => load(1));
               处理结果：{{ item.result || "尚未处理" }}
             </span>
             <button
-              v-if="item.status !== 'CONFIRMED' && item.status !== 'DENIED'"
+              v-if="!item.claimed && !closed(item.status)"
+              class="btn btn-ghost btn-sm"
+              type="button"
+              @click="claim(item)"
+            >
+              认领
+            </button>
+            <button
+              v-if="!closed(item.status)"
               class="btn btn-primary btn-sm"
               type="button"
               @click="openHandle(item)"
@@ -202,6 +254,37 @@ onMounted(() => load(1));
   font-size: 13px;
   color: var(--ink-soft);
   max-width: 620px;
+}
+
+.chip-row {
+  margin-top: 14px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stats div {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+.stats span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.stats strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .small {

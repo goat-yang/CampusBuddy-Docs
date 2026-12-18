@@ -15,6 +15,13 @@ const error = ref("");
 
 const displayName = computed(() => (profile.value ? maskNickname(profile.value.nickname) : "同学"));
 
+function reviewScore(summary) {
+  if (!summary || summary.avgScore == null || summary.avgScore === "") return "--";
+  const score = Number(summary.avgScore);
+  if (!Number.isFinite(score)) return "--";
+  return Number.isInteger(score) ? String(score) : score.toFixed(1);
+}
+
 async function load() {
   loading.value = true;
   error.value = "";
@@ -61,7 +68,7 @@ watch(() => route.params.id, load);
             <div>
               <dt>收到的评价</dt>
               <dd class="mono-nums">
-                {{ profile.reviewSummary ? profile.reviewSummary.score : "--" }} 分 ·
+                {{ reviewScore(profile.reviewSummary) }} 分 ·
                 {{ profile.reviewSummary ? profile.reviewSummary.count : 0 }} 条
               </dd>
             </div>

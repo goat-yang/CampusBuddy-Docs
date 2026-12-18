@@ -17,6 +17,7 @@ const formError = ref("");
 
 const form = reactive({
   nickname: "",
+  avatar: null,
   college: "",
   grade: "",
   major: "",
@@ -27,6 +28,7 @@ const masked = reactive({ campusIdMasked: "", emailMasked: "" });
 
 function fill(me) {
   form.nickname = me.nickname || "";
+  form.avatar = me.avatar || null;
   form.college = me.college || "";
   form.grade = me.grade || "";
   form.major = me.major || "";
@@ -63,6 +65,7 @@ async function save() {
   try {
     const me = await userApi.updateMe({
       nickname: form.nickname.trim(),
+      avatar: form.avatar || null,
       college: form.college.trim() || null,
       grade: form.grade.trim() || null,
       major: form.major.trim() || null,
@@ -76,6 +79,21 @@ async function save() {
     formError.value = e.message || "保存失败";
   } finally {
     saving.value = false;
+  }
+}
+
+async function toggleDeletion() {
+  const pending = auth.me && auth.me.deleteRequestTime;
+  const text = pending
+    ? "取消注销申请？"
+    : "申请注销后有 15 日冷静期，到期才会停用账号。现在提交吗？";
+  if (!window.confirm(text)) return;
+  try {
+    const me = pending ? await userApi.cancelDeletion() : await userApi.requestDeletion();
+    auth.me = me;
+    toast.success(pending ? "已取消注销" : "已提交注销申请");
+  } catch (e) {
+    toast.error(e.message || "操作失败");
   }
 }
 
@@ -137,6 +155,19 @@ onMounted(load);
       </div>
     </form>
   </div>
+
+  <section v-if="!loading && !error" class="card card-pad danger-card">
+    <div class="head">
+      <h2>注销账号</h2>
+    </div>
+    <p v-if="auth.me && auth.me.deleteRequestTime" class="desc">
+      已申请注销，15 日后生效。申请时间 {{ auth.me.deleteRequestTime }}。在此之前可以取消，账号仍可正常使用。
+    </p>
+    <p v-else class="desc">提交后有 15 日冷静期。到期才会停用，期间可以取消。信用流水和报名记录会保留。</p>
+    <button class="btn btn-ghost" type="button" @click="toggleDeletion">
+      {{ auth.me && auth.me.deleteRequestTime ? "取消注销" : "申请注销" }}
+    </button>
+  </section>
 </template>
 
 <style scoped>
@@ -151,6 +182,17 @@ onMounted(load);
 .head h2 {
   font-size: 20px;
   font-weight: 600;
+}
+
+.danger-card {
+  margin-top: 16px;
+}
+
+.danger-card .desc {
+  margin: 8px 0 16px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.7;
 }
 
 .small {

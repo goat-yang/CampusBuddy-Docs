@@ -1,0 +1,65 @@
+<view class="page">
+  <step-bar steps="{{steps}}" current="{{current}}" />
+
+  <view wx:if="{{current === 0}}" class="card">
+    <view class="field-label">活动标题</view>
+    <view class="field"><input value="{{form.title}}" bindinput="onInput" data-field="title" placeholder="例如：今晚宝山操场跑步" /></view>
+    <view class="field-label">活动类型</view>
+    <picker range="{{typeLabels}}" value="{{typeIndex}}" bindchange="onType">
+      <view class="field">{{typeLabels[typeIndex]}} ▾</view>
+    </picker>
+  </view>
+
+  <view wx:if="{{current === 1}}" class="card">
+    <view class="field-label">开始时间</view>
+    <view class="field"><input value="{{form.startTime}}" bindinput="onInput" data-field="startTime" placeholder="2026-11-29 19:30:00" /></view>
+    <view class="field-label">结束时间</view>
+    <view class="field"><input value="{{form.endTime}}" bindinput="onInput" data-field="endTime" placeholder="2026-11-29 21:00:00" /></view>
+    <view class="field-label">校区</view>
+    <picker range="{{campusLabels}}" value="{{campusIndex}}" bindchange="onCampus">
+      <view class="field">{{campusLabels[campusIndex]}} ▾</view>
+    </picker>
+    <view class="field-label">地点</view>
+    <view class="field"><input value="{{form.place}}" bindinput="onInput" data-field="place" placeholder="操场" /></view>
+    <view class="field-label">集合说明</view>
+    <view class="field"><input value="{{form.placeNote}}" bindinput="onInput" data-field="placeNote" placeholder="西门集合" /></view>
+  </view>
+
+  <view wx:if="{{current === 2}}" class="card">
+    <view class="field-label">人数下限</view>
+    <view class="field"><input type="number" value="{{form.minNum}}" bindinput="onNumber" data-field="minNum" /></view>
+    <view class="field-label">人数上限</view>
+    <view class="field"><input type="number" value="{{form.maxNum}}" bindinput="onNumber" data-field="maxNum" /></view>
+    <view class="field" bindtap="toggleFlag" data-field="needConfirm">{{form.needConfirm ? '报名需要我确认：开' : '报名需要我确认：关'}}</view>
+    <view class="field" bindtap="toggleFlag" data-field="allowWaitlist">{{form.allowWaitlist ? '满员后可以候补：开' : '满员后可以候补：关'}}</view>
+    <view class="field-label">报名截止时间</view>
+    <view class="field"><input value="{{form.enrollDeadline}}" bindinput="onInput" data-field="enrollDeadline" placeholder="2026-11-29 19:00:00" /></view>
+    <view class="demo-note">时间、人数与敏感词由服务端校验；这里只收集输入。</view>
+  </view>
+
+  <view wx:if="{{current === 3}}" class="card">
+    <view class="field-label">活动说明</view>
+    <view class="field"><textarea value="{{form.description}}" bindinput="onInput" data-field="description" placeholder="说清楚做什么、怎么集合" /></view>
+    <view class="field-label">标签（用逗号分隔，1–5 个）</view>
+    <view class="field"><input value="{{tagsText}}" bindinput="onTags" placeholder="跑步,自习,拼饭" /></view>
+    <view class="field-label">图片</view>
+    <view class="btn-outline" bindtap="pickImage">上传图片（{{form.imageUrls.length}}/3，jpg/png，不超过 8MB）</view>
+  </view>
+
+  <view wx:if="{{current === 4}}" class="card">
+    <view class="title">{{form.title || '未填写标题'}}</view>
+    <view class="sub mt">{{typeLabels[typeIndex]}} · {{campusLabels[campusIndex]}} · {{form.place}}</view>
+    <view class="sub mt">{{form.startTime}} 起 · {{form.minNum}}–{{form.maxNum}} 人</view>
+    <view class="sub mt">标签：{{tagsText || '无'}}</view>
+    <view class="divider"></view>
+    <view wx:if="{{!submitted}}" class="demo-note">提交后状态为 PENDING，进入审核队列；未审核通过不会出现在公开列表。</view>
+    <view wx:if="{{submitted}}" class="sub primary">状态：PENDING · 已提交审核</view>
+  </view>
+
+  <view class="row between actions">
+    <view wx:if="{{current > 0}}" class="btn-outline half" bindtap="prev">上一步</view>
+    <view wx:if="{{current < 4}}" class="btn-primary half" bindtap="next">下一步</view>
+    <view wx:if="{{current === 4 && !submitted}}" class="btn-primary half" bindtap="next">提交审核</view>
+    <view wx:if="{{current === 4 && submitted}}" class="btn-outline half" bindtap="reset">完成</view>
+  </view>
+</view>
