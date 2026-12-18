@@ -43,8 +43,7 @@
 
   <view class="section-head">
     <text>{{sectionTitle}}</text>
-    <text wx:if="{{isReco}}" class="sub" bindtap="toggleDegraded">模拟降级</text>
-    <text wx:else class="sub" bindtap="reset">返回推荐</text>
+    <text wx:if="{{!isReco}}" class="sub" bindtap="reset">返回推荐</text>
   </view>
 
   <activity-card

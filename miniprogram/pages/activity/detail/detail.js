@@ -1,7 +1,6 @@
-const mock = require('../../../api/mock.js');
+const request = require('../../../api/request.js');
+const labels = require('../../../api/labels.js');
 
-// 报名状态决定主操作按钮：文案来自服务端状态，前端只做展示映射，不判断能否报名/发布。
-// 已报名(APPROVED) 且活动进行中 → 签到；其余状态给对应提示或只读文案。
 const ACTION_BY_STATUS = {
   APPROVED: { text: '去签到', kind: 'sign' },
   APPLYING: { text: '审核中', kind: 'notice' },
@@ -26,25 +25,41 @@ Page({
     actionKind: 'enroll',
     favorited: false
   },
+  onShow: function () {
+    if (this.activityId) this.load();
+  },
   onLoad: function (options) {
-    const detail = mock.detail(options.id);
-    const status = detail.myEnrollmentStatus;
-    const action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
-    this.setData({
-      detail: detail,
-      typeText: mock.TYPE_LABEL[detail.type] || detail.type,
-      campusText: mock.CAMPUS_LABEL[detail.campus] || detail.campus,
-      statusText: mock.STATUS_LABEL[detail.status] || detail.status,
-      creditText: mock.CREDIT_LABEL[detail.publisherProfile.creditLevel] || detail.publisherProfile.creditLevel,
-      enrollText: status ? mock.ENROLL_LABEL[status] : '未报名',
-      actionText: action.text,
-      actionKind: action.kind
-    });
+    this.activityId = options.id;
+    this.load();
+  },
+  load: function () {
+    const self = this;
+    request.get('/activities/' + this.activityId).then(function (detail) {
+      const status = detail.myEnrollmentStatus;
+      let action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
+      const open = detail.status === 'SIGNUP' || detail.status === 'GROUPED';
+      if (!status && detail.remainCount <= 0 && open) {
+        action = detail.allowWaitlist
+          ? { text: '加入候补', kind: 'enroll' }
+          : { text: '名额已满', kind: 'readonly' };
+      }
+      const publisher = detail.publisherProfile || detail.publisher || {};
+      self.setData({
+        detail: detail,
+        typeText: labels.TYPE_LABEL[detail.type] || detail.type,
+        campusText: labels.CAMPUS_LABEL[detail.campus] || detail.campus,
+        statusText: labels.STATUS_LABEL[detail.status] || detail.status,
+        creditText: labels.CREDIT_LABEL[publisher.creditLevel] || publisher.creditLevel || '',
+        enrollText: status ? (labels.ENROLL_LABEL[status] || status) : '未报名',
+        actionText: action.text,
+        actionKind: action.kind
+      });
+    }).catch(function () {});
   },
   onAction: function () {
     const kind = this.data.actionKind;
     if (kind === 'enroll') {
-      wx.navigateTo({ url: '/pages/activity/enroll/enroll?id=' + this.data.detail.id });
+      wx.navigateTo({ url: '/pages/activity/enroll/enroll?id=' + this.activityId });
       return;
     }
     if (kind === 'sign') {
@@ -53,32 +68,38 @@ Page({
     }
     if (kind === 'notice') {
       wx.showToast({ title: this.data.actionText + '，请留意通知', icon: 'none' });
-      return;
     }
-    // readonly：仅展示状态，不响应
   },
   doSign: function () {
-    // 真实接口：POST /activities/{id}/sign（SignRequest { token }，写操作带 Idempotency-Key）。
-    // token 是签到码，由发起人提供；能否签到、是否已签到由服务端判定，前端不预判。
-    // 原型阶段不调网络，只演示交互流程。
+    const self = this;
     wx.showModal({
       title: '活动签到',
       content: '签到码由活动发起人在现场提供',
       editable: true,
       placeholderText: '请输入签到码',
       confirmText: '确认签到',
-      success: (res) => {
+      success: function (res) {
         if (!res.confirm) return;
         if (!res.content) {
           wx.showToast({ title: '请输入签到码', icon: 'none' });
           return;
         }
-        wx.showToast({ title: '签到成功（演示）', icon: 'none' });
+        request.post('/activities/' + self.activityId + '/sign', { token: res.content }).then(function () {
+          wx.showToast({ title: '签到成功', icon: 'success' });
+          self.load();
+        }).catch(function () {});
       }
     });
   },
   toggleFavorite: function () {
-    this.setData({ favorited: !this.data.favorited });
-    wx.showToast({ title: this.data.favorited ? '已收藏（演示）' : '已取消收藏（演示）', icon: 'none' });
+    if (this.data.favorited) {
+      wx.showToast({ title: '已经收藏过', icon: 'none' });
+      return;
+    }
+    const self = this;
+    request.post('/favorites/' + this.activityId, {}).then(function (data) {
+      self.setData({ favorited: !!(data && data.favorited) });
+      wx.showToast({ title: '已收藏', icon: 'success' });
+    }).catch(function () {});
   }
 });

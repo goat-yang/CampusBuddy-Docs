@@ -24,7 +24,7 @@
           <text class="primary">{{item.statusText}}</text>
         </view>
         <view class="sub e-meta">{{item.startTime}} · {{item.place}}</view>
-        <view class="sub">报名于 {{item.signupTime}}</view>
+        <view class="sub" wx:if="{{item.signupTime}}">报名于 {{item.signupTime}}</view>
       </view>
       <empty-state wx:if="{{enrollments.length === 0}}" text="还没有报名的活动" />
     </view>

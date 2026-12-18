@@ -1,5 +1,5 @@
-const mock = require('../../../api/mock.js');
 const request = require('../../../api/request.js');
+const labels = require('../../../api/labels.js');
 
 Page({
   data: {
@@ -7,34 +7,66 @@ Page({
     current: 0,
     activity: null,
     applyMsg: '',
-    demoCode: 0,
     resultOk: false,
-    resultText: ''
+    resultText: '',
+    resultStatus: '',
+    submitting: false
   },
   onLoad: function (options) {
-    this.setData({ activity: mock.findActivity(options.id) });
+    this.activityId = options.id;
+    const self = this;
+    request.get('/activities/' + options.id).then(function (detail) {
+      self.setData({ activity: detail });
+    }).catch(function () {});
   },
   onMsg: function (e) {
     this.setData({ applyMsg: e.detail.value });
   },
   next: function () {
-    if (this.data.current < 2) {
-      this.setData({ current: this.data.current + 1 });
+    if (this.data.current === 0) {
+      if (!this.data.activity) return;
+      this.setData({ current: 1 });
       return;
     }
-    this.setData({ resultOk: true, resultText: '报名成功（演示）' });
+    if (this.data.current === 1) {
+      this.submit();
+      return;
+    }
+    wx.navigateBack({ delta: 1 });
+  },
+  submit: function () {
+    if (this.data.submitting) return;
+    const self = this;
+    this.setData({ submitting: true });
+    request.request({
+      url: '/activities/' + this.activityId + '/enroll',
+      method: 'POST',
+      data: { applyMsg: this.data.applyMsg || '' },
+      idempotent: true,
+      silent: true
+    }).then(function (data) {
+      const status = data && data.status ? data.status : '';
+      const label = labels.ENROLL_LABEL[status] || status;
+      self.setData({
+        current: 2,
+        submitting: false,
+        resultOk: true,
+        resultStatus: label,
+        resultText: '报名已提交'
+      });
+    }).catch(function (body) {
+      self.setData({
+        current: 2,
+        submitting: false,
+        resultOk: false,
+        resultStatus: body && body.code ? String(body.code) : '',
+        resultText: (body && (request.CODE_MESSAGE[body.code] || body.message)) || '报名失败'
+      });
+    });
   },
   prev: function () {
+    if (this.data.current <= 0) return;
     this.setData({ current: this.data.current - 1 });
-  },
-  simulate: function (e) {
-    const code = Number(e.currentTarget.dataset.code);
-    this.setData({
-      current: 2,
-      demoCode: code,
-      resultOk: false,
-      resultText: request.CODE_MESSAGE[code] || '操作失败'
-    });
   },
   backDetail: function () {
     wx.navigateBack({ delta: 1 });

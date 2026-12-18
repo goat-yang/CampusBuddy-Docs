@@ -1,7 +1,7 @@
-const mock = require('../../api/mock.js');
+const request = require('../../api/request.js');
 
-const TYPE_VALUES = ['ALL', 'MEAL', 'SPORT', 'STUDY', 'TRIP', 'CONTEST', 'FUN', 'OTHER'];
-const TYPE_LABELS = ['全部类型', '拼饭', '运动', '自习', '出行', '竞赛', '娱乐', '其他'];
+const TYPE_VALUES = ['ALL', 'MEAL', 'SPORT', 'STUDY', 'TRIP', 'CONTEST', 'FUN', 'LECTURE', 'CLUB', 'GAME', 'MUSIC', 'VOLUNTEER', 'OTHER'];
+const TYPE_LABELS = ['全部类型', '拼饭', '运动', '自习', '出行', '竞赛', '娱乐', '讲座', '社团', '游戏', '音乐', '志愿', '其他'];
 const CAMPUS_VALUES = ['ALL', 'BAOSHAN', 'YANCHANG', 'JIADING'];
 const CAMPUS_LABELS = ['全部校区', '宝山', '延长', '嘉定'];
 const SORT_VALUES = ['time', 'hot', 'credit', 'distance'];
@@ -33,11 +33,9 @@ Page({
     sortLabels: SORT_LABELS
   },
 
-  onLoad: function () {
-    this.setData({
-      activities: mock.activities.slice(0, 4),
-      unreadCount: mock.unreadCount()
-    });
+  onShow: function () {
+    this.apply();
+    this.loadUnread();
   },
 
   onKeyword: function (e) {
@@ -76,62 +74,96 @@ Page({
     this.setData({ quickFilters: quickFilters }, () => this.apply());
   },
 
-  toggleDegraded: function () {
-    const degraded = !this.data.degraded;
-    this.setData({
-      degraded: degraded,
-      showDegraded: degraded && this.data.isReco
-    });
+  loadUnread: function () {
+    if (!wx.getStorageSync('accessToken')) {
+      this.setData({ unreadCount: 0 });
+      return;
+    }
+    const self = this;
+    request.get('/notifications', { pageNum: 1, pageSize: 1 }, { silent: true, redirectOn401: false }).then(function (page) {
+      self.setData({ unreadCount: page && page.unreadCount ? page.unreadCount : 0 });
+    }).catch(function () {});
   },
 
   apply: function () {
-    // 原型阶段本地过滤与排序；接真实接口后由服务端完成，前端不判断业务资格、不重算推荐分。
     const d = this.data;
     const keyword = (d.keyword || '').trim();
     const type = TYPE_VALUES[d.typeIndex];
     const campus = d.campusTouched ? CAMPUS_VALUES[d.campusIndex] : 'ALL';
-    const hasQuick = d.quickFilters.some(function (q) { return q.active; });
-    const isReco = !keyword && type === 'ALL' && campus === 'ALL' && !hasQuick;
+    const tonight = d.quickFilters[0].active;
+    const sport = d.quickFilters[1].active;
+    const study = d.quickFilters[2].active;
+    let typeFilter = type;
+    if (typeFilter === 'ALL' && sport && !study) typeFilter = 'SPORT';
+    if (typeFilter === 'ALL' && study && !sport) typeFilter = 'STUDY';
+    const isReco = !keyword && typeFilter === 'ALL' && campus === 'ALL' && !tonight && d.sortIndex === 0;
+    const self = this;
 
     if (isReco) {
-      this.setData({
-        activities: mock.activities.slice(0, 4),
-        isReco: true,
-        sectionTitle: '为你推荐',
-        showDegraded: d.degraded
+      if (!wx.getStorageSync('accessToken')) {
+        this.loadHot();
+        return;
+      }
+      request.get('/reco/for-you', { pageSize: 10 }, { redirectOn401: false }).then(function (feed) {
+        const list = (feed && feed.list) || [];
+        self.showFeed(list, true, '为你推荐', !!(feed && feed.degraded));
+      }).catch(function () {
+        self.loadHot();
       });
       return;
     }
 
-    const list = mock.activities.filter(function (item) {
-      const matchKeyword = !keyword
-        || item.title.indexOf(keyword) >= 0
-        || item.place.indexOf(keyword) >= 0;
-      const matchType = type === 'ALL' || item.type === type;
-      const matchCampus = campus === 'ALL' || item.campus === campus;
-      const matchQuick = d.quickFilters.every(function (q) {
-        if (!q.active) return true;
-        if (q.text === '运动') return item.type === 'SPORT';
-        if (q.text === '自习') return item.type === 'STUDY';
-        if (q.text === '今晚') return item.startTime.indexOf('2026-11-29') === 0;
-        return true;
-      });
-      return matchKeyword && matchType && matchCampus && matchQuick;
-    });
+    const query = { pageNum: 1, pageSize: 20, sort: SORT_VALUES[d.sortIndex] };
+    if (keyword) query.keyword = keyword;
+    if (typeFilter !== 'ALL') query.type = typeFilter;
+    if (campus !== 'ALL') query.campus = campus;
+    if (tonight) query.timeRange = 'tonight';
 
-    const sort = SORT_VALUES[d.sortIndex];
-    list.sort(function (a, b) {
-      if (sort === 'hot') return b.enrollNum - a.enrollNum;
-      if (sort === 'credit') return b.publisher.creditScore - a.publisher.creditScore;
-      if (sort === 'distance') return a.place.localeCompare(b.place);
-      return a.startTime.localeCompare(b.startTime);
+    request.get('/activities', query, { redirectOn401: false }).then(function (page) {
+      self.showFeed((page && page.list) || [], false, '筛选结果', false);
+    }).catch(function () {
+      self.setData({ activities: [], isReco: false, sectionTitle: '筛选结果', showDegraded: false });
     });
+  },
 
+  loadHot: function () {
+    const self = this;
+    request.get('/activities/hot', { pageSize: 10 }, { redirectOn401: false }).then(function (page) {
+      self.showFeed((page && page.list) || [], false, '按热度排序', false);
+    }).catch(function () {
+      self.setData({ activities: [], isReco: false, sectionTitle: '按热度排序', showDegraded: false });
+    });
+  },
+
+  showFeed: function (list, reco, title, degraded) {
     this.setData({
       activities: list,
-      isReco: false,
-      sectionTitle: '筛选结果',
-      showDegraded: false
+      isReco: reco,
+      sectionTitle: title,
+      degraded: degraded,
+      showDegraded: degraded
+    });
+    this.track(list, 'EXPOSE', reco ? 'home' : 'search');
+  },
+
+  track: function (list, eventType, scene) {
+    if (!list || !list.length) return;
+    const batchId = request.uuid();
+    list.forEach(function (item, position) {
+      if (!item || !item.id) return;
+      request.request({
+        url: '/reco/event',
+        method: 'POST',
+        silent: true,
+        redirectOn401: false,
+        data: {
+          batchId: batchId,
+          activityId: item.id,
+          eventType: eventType,
+          position: position,
+          scene: scene
+        }
+      }).catch(function () {});
     });
   },
 
@@ -156,6 +188,8 @@ Page({
   },
 
   goDetail: function (e) {
-    wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + e.detail.id });
+    const id = e.detail.id;
+    this.track([{ id: id }], 'CLICK', this.data.isReco ? 'home' : 'search');
+    wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + id });
   }
 });

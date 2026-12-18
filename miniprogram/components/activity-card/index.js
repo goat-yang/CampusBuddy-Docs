@@ -1,4 +1,4 @@
-const mock = require('../../api/mock.js');
+const labels = require('../../api/labels.js');
 
 Component({
   properties: {
@@ -6,11 +6,12 @@ Component({
       type: Object,
       observer: function (value) {
         if (!value) return;
+        const publisher = value.publisher || {};
         this.setData({
-          typeText: mock.TYPE_LABEL[value.type] || value.type,
-          campusText: mock.CAMPUS_LABEL[value.campus] || value.campus,
-          statusText: mock.STATUS_LABEL[value.status] || value.status,
-          creditText: mock.CREDIT_LABEL[value.publisher.creditLevel] || value.publisher.creditLevel
+          typeText: labels.TYPE_LABEL[value.type] || value.type,
+          campusText: labels.CAMPUS_LABEL[value.campus] || value.campus,
+          statusText: labels.STATUS_LABEL[value.status] || value.status,
+          creditText: labels.CREDIT_LABEL[publisher.creditLevel] || publisher.creditLevel || ''
         });
       }
     },
