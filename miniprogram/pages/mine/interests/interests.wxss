@@ -1,0 +1,44 @@
+.hint {
+  margin-top: 8rpx;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tag {
+  padding: 14rpx 28rpx;
+  margin: 0 16rpx 16rpx 0;
+  border: 1rpx solid #d8dee8;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  color: #4b5565;
+  background: #ffffff;
+}
+
+.tag-on {
+  border-color: #185fa5;
+  color: #185fa5;
+  background: #e6f1fb;
+}
+
+.count {
+  font-size: 24rpx;
+  color: #6b7688;
+  text-align: center;
+  margin: 16rpx 0;
+}
+
+.btn-disabled {
+  background: #e8ecf2;
+  color: #8a94a6;
+  border-radius: 14rpx;
+  padding: 20rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+}
+
+.demo-note {
+  margin-top: 16rpx;
+}

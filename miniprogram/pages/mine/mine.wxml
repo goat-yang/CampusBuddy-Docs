@@ -1,0 +1,58 @@
+<view class="page" wx:if="{{me}}">
+  <view class="card">
+    <view class="row">
+      <view class="avatar">头</view>
+      <view class="info">
+        <view class="row between name-line">
+          <view class="title">{{me.nickname}}</view>
+          <view class="switch-account" bindtap="goLogin">切换账号 / 绑定学号 ›</view>
+        </view>
+        <view class="sub">{{me.campus}} · 已绑定学号 {{me.campusIdMasked}}</view>
+      </view>
+    </view>
+    <view class="divider"></view>
+    <view class="row between credit" bindtap="goCredit">
+      <view>
+        <view class="credit-label">信用分</view>
+        <view class="credit-num">{{me.creditScore}}</view>
+      </view>
+      <view class="primary">{{creditText}} · 查看流水 ›</view>
+    </view>
+  </view>
+
+  <view class="card entry" bindtap="goInterests">
+    <view class="entry-icon">趣</view>
+    <view class="entry-body">
+      <view class="entry-title">兴趣标签</view>
+      <view class="entry-desc">选择感兴趣的活动类型，让推荐更贴合你</view>
+    </view>
+    <view class="entry-arrow">›</view>
+  </view>
+
+  <view class="card entry" bindtap="goFavorites">
+    <view class="entry-icon">藏</view>
+    <view class="entry-body">
+      <view class="entry-title">收藏的活动</view>
+      <view class="entry-desc">查看你收藏过的活动</view>
+    </view>
+    <view class="entry-arrow">›</view>
+  </view>
+
+  <view class="card entry" bindtap="placeholder" data-title="订阅消息授权">
+    <view class="entry-icon">消</view>
+    <view class="entry-body">
+      <view class="entry-title">消息设置与订阅授权</view>
+      <view class="entry-desc">管理通知偏好与订阅消息</view>
+    </view>
+    <view class="entry-arrow">›</view>
+  </view>
+
+  <view class="card entry muted" bindtap="placeholder" data-title="免责声明">
+    <view class="entry-icon">法</view>
+    <view class="entry-body">
+      <view class="entry-title">免责声明与注销</view>
+      <view class="entry-desc">查看免责声明与账号注销</view>
+    </view>
+    <view class="entry-arrow">›</view>
+  </view>
+</view>

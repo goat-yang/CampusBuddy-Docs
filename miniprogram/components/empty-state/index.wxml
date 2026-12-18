@@ -1,0 +1,4 @@
+<view class="es-wrap">
+  <view class="es-box"></view>
+  <view class="es-text">{{text}}</view>
+</view>

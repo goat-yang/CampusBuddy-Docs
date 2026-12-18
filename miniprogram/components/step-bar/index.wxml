@@ -1,0 +1,6 @@
+<view class="sb-wrap">
+  <view wx:for="{{displaySteps}}" wx:key="text" class="sb-item">
+    <view class="sb-dot {{item.active ? 'sb-on' : ''}}">{{index + 1}}</view>
+    <view class="sb-label {{item.active ? 'sb-on' : ''}}">{{item.text}}</view>
+  </view>
+</view>

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "报名",
+  "usingComponents": {
+    "step-bar": "/components/step-bar/index"
+  }
+}

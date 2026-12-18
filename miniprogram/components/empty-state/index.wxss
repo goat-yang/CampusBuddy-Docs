@@ -1,0 +1,17 @@
+.es-wrap {
+  text-align: center;
+  padding: 60rpx 0;
+}
+
+.es-box {
+  width: 88rpx;
+  height: 88rpx;
+  border: 2rpx solid #d8dee8;
+  border-radius: 18rpx;
+  margin: 0 auto 16rpx;
+}
+
+.es-text {
+  font-size: 26rpx;
+  color: #8a94a6;
+}
