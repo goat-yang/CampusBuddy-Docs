@@ -1,0 +1,35 @@
+.tmpl-input {
+  width: 100%;
+  min-height: 120rpx;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1rpx solid #d8dee8;
+  border-radius: 14rpx;
+  padding: 18rpx 20rpx;
+  font-size: 25rpx;
+  margin-bottom: 20rpx;
+}
+
+.tmpl-row {
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #eef1f5;
+}
+
+.tmpl-id {
+  font-size: 24rpx;
+  color: #374151;
+  word-break: break-all;
+  flex: 1;
+  min-width: 0;
+}
+
+.tmpl-state {
+  font-size: 23rpx;
+  color: #8a94a6;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+
+.tmpl-state.on {
+  color: #185fa5;
+}

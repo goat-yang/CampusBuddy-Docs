@@ -13,9 +13,19 @@ const ACTION_BY_STATUS = {
 };
 const DEFAULT_ACTION = { text: '立即报名', kind: 'enroll' };
 
+// 契约里 publisherProfile 必填，但后端异常时可能返回空对象，此时回退到 publisher。
+function pickPublisher(detail) {
+  const profile = detail && detail.publisherProfile;
+  if (profile && (profile.nickname || profile.creditScore !== undefined || profile.creditLevel)) {
+    return profile;
+  }
+  return (detail && detail.publisher) || {};
+}
+
 Page({
   data: {
     detail: null,
+    publisher: {},
     typeText: '',
     campusText: '',
     statusText: '',
@@ -34,24 +44,40 @@ Page({
   },
   load: function () {
     const self = this;
-    request.get('/activities/' + this.activityId).then(function (detail) {
+    const id = this.activityId;
+    const favReq = request.get('/favorites', { pageNum: 1, pageSize: 50 }, { silent: true })
+      .catch(function () { return { list: [] }; });
+
+    Promise.all([
+      request.get('/activities/' + id),
+      favReq
+    ]).then(function (results) {
+      const detail = results[0];
+      const favList = (results[1] && results[1].list) || [];
+      const favorited = favList.some(function (item) {
+        return Number(item.id) === Number(id);
+      });
       const status = detail.myEnrollmentStatus;
       const action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
-      const publisher = detail.publisherProfile || detail.publisher || {};
+      const publisher = pickPublisher(detail);
       self.setData({
         detail: detail,
+        publisher: publisher,
         typeText: labels.TYPE_LABEL[detail.type] || detail.type,
         campusText: labels.CAMPUS_LABEL[detail.campus] || detail.campus,
         statusText: labels.STATUS_LABEL[detail.status] || detail.status,
         creditText: labels.CREDIT_LABEL[publisher.creditLevel] || publisher.creditLevel || '',
         enrollText: status ? (labels.ENROLL_LABEL[status] || status) : '未报名',
         actionText: action.text,
-        actionKind: action.kind
+        actionKind: action.kind,
+        favorited: favorited
       });
     }).catch(function () {});
   },
   onAction: function () {
     const kind = this.data.actionKind;
+    // 已完成/待结算等只读状态按钮已置灰，点击也不应有反应。
+    if (kind === 'readonly') return;
     if (kind === 'enroll') {
       wx.navigateTo({ url: '/pages/activity/enroll/enroll?id=' + this.activityId });
       return;

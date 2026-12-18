@@ -16,6 +16,6 @@
 
     <view class="count">{{countText}}</view>
     <view class="{{canSubmit ? 'btn-primary' : 'btn-disabled'}}" bindtap="onSubmit">保存</view>
-    <view class="demo-note">原型演示：接口为 PUT /users/me/interests，写操作带 Idempotency-Key。</view>
+    <view class="demo-note">保存后推荐流会据此调整，随时可以回来修改。</view>
   </view>
 </view>

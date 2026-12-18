@@ -1,0 +1,23 @@
+<view class="page">
+  <view class="card">
+    <view class="title">消息设置</view>
+    <view class="sub mt">订阅消息授权后，报名审核、活动开始等通知会通过微信服务消息推送给你。未授权时仍可在「消息」页查看站内信。</view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">订阅消息模板</view>
+    <view class="field-label">模板 ID（多个用逗号分隔，在微信公众平台申请）</view>
+    <textarea class="tmpl-input" value="{{tmplInput}}" bindinput="onInput" placeholder="例如：TEMPLATE_ID_1,TEMPLATE_ID_2" />
+    <view class="btn-primary" bindtap="subscribe">{{saving ? '授权中…' : '开启订阅授权'}}</view>
+  </view>
+
+  <view class="card" wx:if="{{savedIds.length}}">
+    <view class="section-head">已保存的订阅</view>
+    <view wx:for="{{savedIds}}" wx:key="*this" class="row between tmpl-row">
+      <text class="tmpl-id">{{item}}</text>
+      <text class="tmpl-state {{granted[item] ? 'on' : ''}}">{{granted[item] ? '已授权' : '未授权'}}</text>
+    </view>
+  </view>
+
+  <view class="demo-note">订阅消息模板 ID 由小程序运营方在微信公众平台申请。填写后点击授权，微信会弹出订阅确认，同意后上报服务端保存。</view>
+</view>

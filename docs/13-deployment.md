@@ -18,11 +18,11 @@ flowchart LR
 
 不依赖备案、不依赖小程序正式发布。
 
-| 端 | 怎么用 |
-| --- | --- |
-| 后端 | 本机或一台云主机，在 `deploy/` 执行 `docker compose up mysql redis`；API 能编译后再加 `--profile app`。端口 8080。 |
-| 网页用户端 / 后台 | Vite 开发服务器或 Nginx 静态资源。浏览器打开 `http://服务器IP:80` 或 `http://localhost:5173`。同学用同一局域网地址即可。 |
-| 小程序 | 微信开发者工具导入项目；详情里勾选「不校验合法域名」。手机扫工具里的预览/调试二维码。`app.js` 里 `apiBase` 填电脑的局域网 IP（手机和电脑同一 Wi-Fi）或云主机 IP。 |
+| 端          | 怎么用                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| 后端         | 本机或一台云主机，在 `deploy/` 执行 `docker compose up mysql redis`；API 能编译后再加 `--profile app`。端口 8080。       |
+| 网页用户端 / 后台 | Vite 开发服务器或 Nginx 静态资源。浏览器打开 `http://服务器IP:80` 或 `http://localhost:5173`。同学用同一局域网地址即可。            |
+| 小程序        | 微信开发者工具导入项目；详情里勾选「不校验合法域名」。手机扫工具里的预览/调试二维码。`app.js` 里 `apiBase` 填电脑的局域网 IP（手机和电脑同一 Wi-Fi）或云主机 IP。 |
 
 注意：真机预览时，手机访问的是电脑 IP，防火墙要放行 8080/80。不要用 `localhost`，那是手机自己。开发阶段 CORS 允许该 IP；小程序 request 不走浏览器 CORS，但仍要这个 IP 能连上后端。
 
@@ -44,14 +44,14 @@ flowchart LR
 
 ## 4. 配置项（三套环境同一套代码）
 
-| 变量 | 含义 |
-| --- | --- |
-| `APP_BASE_URL` | 对外 API 根，不含尾斜杠 |
-| `CORS_ORIGINS` | 网页 origin 列表，不能用 `*` 加 Cookie |
-| `WX_APPID` / `WX_SECRET` | 仅环境变量 |
-| `JWT_SECRET` | 仅环境变量 |
-| `MAIL_*` | 发验证码的 SMTP，仅环境变量 |
-| `MYSQL_*` / `REDIS_*` | Compose 内网 |
+| 变量                       | 含义                            |
+| ------------------------ | ----------------------------- |
+| `APP_BASE_URL`           | 对外 API 根，不含尾斜杠                |
+| `CORS_ORIGINS`           | 网页 origin 列表，不能用 `*` 加 Cookie |
+| `WX_APPID` / `WX_SECRET` | 仅环境变量                         |
+| `JWT_SECRET`             | 仅环境变量                         |
+| `MAIL_*`                 | 发验证码的 SMTP，仅环境变量              |
+| `MYSQL_*` / `REDIS_*`    | Compose 内网                    |
 
 小程序：`config.js` 分 `develop | trial | release` 三个 `apiBase`。Web：`.env.development` / `.env.production` 的 `VITE_API_BASE`。禁止把密钥写进仓库。
 

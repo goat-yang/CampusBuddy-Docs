@@ -26,9 +26,9 @@
     </view>
 
     <view class="btn-primary login" bindtap="login">登录</view>
-    <view class="btn-outline wechat" bindtap="wechatLogin">微信预览登录</view>
+    <view class="btn-outline wechat" bindtap="wechatLogin">微信登录</view>
   </view>
 
   <view class="demo-note">这是搭子平台自己的密码，不是选课系统的密码。</view>
-  <view class="demo-note">微信预览登录只能浏览；报名和发布前需要绑定学号。</view>
+  <view class="demo-note">首次使用可用验证码登录并设置密码，也可直接用微信登录。</view>
 </view>

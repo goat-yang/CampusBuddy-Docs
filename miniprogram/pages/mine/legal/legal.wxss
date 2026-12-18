@@ -1,0 +1,50 @@
+.tabbar {
+  display: flex;
+  background: #ffffff;
+  border: 1rpx solid #e8ecf2;
+  border-radius: 14rpx;
+  overflow: hidden;
+  margin-bottom: 20rpx;
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  font-size: 27rpx;
+  color: #6b7688;
+}
+
+.tab.on {
+  color: #185fa5;
+  background: #e6f1fb;
+  font-weight: 500;
+}
+
+.para {
+  font-size: 26rpx;
+  color: #374151;
+  line-height: 1.8;
+  margin-top: 18rpx;
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  margin: 24rpx 0 16rpx;
+}
+
+.contact-label {
+  font-size: 25rpx;
+  color: #6b7688;
+}
+
+.contact-mail {
+  font-size: 25rpx;
+  color: #185fa5;
+  word-break: break-all;
+}

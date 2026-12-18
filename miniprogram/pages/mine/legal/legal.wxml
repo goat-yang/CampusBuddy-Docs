@@ -1,0 +1,25 @@
+<view class="page">
+  <view class="tabbar">
+    <view class="tab {{tab === 'disclaimer' ? 'on' : ''}}" data-tab="disclaimer" bindtap="switchTab">免责声明</view>
+    <view class="tab {{tab === 'cancel' ? 'on' : ''}}" data-tab="cancel" bindtap="switchTab">账号注销</view>
+  </view>
+
+  <view wx:if="{{tab === 'disclaimer'}}" class="card">
+    <view class="title">免责声明</view>
+    <view class="para">CampusBuddy 是面向在校学生的校园活动互助平台，仅提供信息发布、活动组织与报名撮合服务。</view>
+    <view class="para">平台不对用户自行发起的线下活动提供担保，不对活动真实性、安全性及参与者行为承担责任。线下活动请自行核实信息、注意人身与财产安全。</view>
+    <view class="para">用户发布的内容应真实、合法，不得包含违法违规、侵犯他人权益或虚假信息。平台有权对违规内容进行下架，并按信用规则对相关账号扣分或限制使用。</view>
+    <view class="para">使用本平台即表示你已阅读并同意上述声明。</view>
+  </view>
+
+  <view wx:if="{{tab === 'cancel'}}" class="card">
+    <view class="title">账号注销</view>
+    <view class="para">如需注销账号，请通过下方邮箱联系平台管理方，提交学号与注销申请。管理方核实身份后会停用账号并清理关联的个人数据。</view>
+    <view class="para">注销后账号内的报名记录、信用分与收藏将无法恢复，请谨慎操作。</view>
+    <view class="contact">
+      <text class="contact-label">联系邮箱</text>
+      <text class="contact-mail">campusbuddy@shu.edu.cn</text>
+    </view>
+    <view class="btn-outline" bindtap="copyContact">复制邮箱</view>
+  </view>
+</view>

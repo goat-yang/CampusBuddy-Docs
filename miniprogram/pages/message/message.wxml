@@ -20,5 +20,5 @@
   </view>
 
   <empty-state wx:if="{{list.length === 0}}" text="暂无消息" />
-  <view class="demo-note">订阅消息未接通时用站内信兜底；授权入口在「我的」里。</view>
+  <view class="demo-note">开启微信订阅消息后，重要通知会同步推送；可在「我的 → 消息设置」中管理。</view>
 </view>

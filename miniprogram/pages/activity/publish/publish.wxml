@@ -2,53 +2,110 @@
   <step-bar steps="{{steps}}" current="{{current}}" />
 
   <view wx:if="{{current === 0}}" class="card">
-    <view class="field-label">活动标题</view>
-    <view class="field"><input value="{{form.title}}" bindinput="onInput" data-field="title" placeholder="例如：今晚宝山操场跑步" /></view>
-    <view class="field-label">活动类型</view>
+    <view class="field-label">活动标题 <text class="req">*</text></view>
+    <view class="field"><input value="{{form.title}}" bindinput="onInput" data-field="title" placeholder="例如：今晚宝山操场跑步（2–40 字）" /></view>
+    <view wx:if="{{formErrors.title}}" class="field-error">{{formErrors.title}}</view>
+    <view class="field-label">活动类型 <text class="req">*</text></view>
     <picker range="{{typeLabels}}" value="{{typeIndex}}" bindchange="onType">
       <view class="field">{{typeLabels[typeIndex]}} ▾</view>
     </picker>
   </view>
 
   <view wx:if="{{current === 1}}" class="card">
-    <view class="field-label">开始时间</view>
-    <view class="field"><input value="{{form.startTime}}" bindinput="onInput" data-field="startTime" placeholder="2026-11-29 19:30:00" /></view>
-    <view class="field-label">结束时间</view>
-    <view class="field"><input value="{{form.endTime}}" bindinput="onInput" data-field="endTime" placeholder="2026-11-29 21:00:00" /></view>
-    <view class="field-label">校区</view>
+    <view class="field-label">开始时间 <text class="req">*</text></view>
+    <view class="time-row">
+      <picker mode="date" value="{{startDate}}" start="{{todayDate}}" bindchange="onStartDate">
+        <view class="field time-cell">{{startDate || '选择日期'}}</view>
+      </picker>
+      <picker mode="time" value="{{startTimeOfDay}}" bindchange="onStartTime">
+        <view class="field time-cell">{{startTimeOfDay || '选择时间'}}</view>
+      </picker>
+    </view>
+    <view wx:if="{{formErrors.startTime}}" class="field-error">{{formErrors.startTime}}</view>
+
+    <view class="field-label">结束时间 <text class="req">*</text></view>
+    <view class="time-row">
+      <picker mode="date" value="{{endDate}}" start="{{todayDate}}" bindchange="onEndDate">
+        <view class="field time-cell">{{endDate || '选择日期'}}</view>
+      </picker>
+      <picker mode="time" value="{{endTimeOfDay}}" bindchange="onEndTime">
+        <view class="field time-cell">{{endTimeOfDay || '选择时间'}}</view>
+      </picker>
+    </view>
+    <view wx:if="{{formErrors.endTime}}" class="field-error">{{formErrors.endTime}}</view>
+
+    <view class="field-label">报名截止时间 <text class="req">*</text></view>
+    <view class="time-row">
+      <picker mode="date" value="{{deadlineDateValue}}" start="{{todayDate}}" bindchange="onDeadlineDate">
+        <view class="field time-cell">{{deadlineDate || '选择日期'}}</view>
+      </picker>
+      <picker mode="time" value="{{deadlineTimeOfDay}}" bindchange="onDeadlineTime">
+        <view class="field time-cell">{{deadlineTimeOfDay || '选择时间'}}</view>
+      </picker>
+    </view>
+    <view wx:if="{{formErrors.enrollDeadline}}" class="field-error">{{formErrors.enrollDeadline}}</view>
+
+    <view class="field-label">校区 <text class="req">*</text></view>
     <picker range="{{campusLabels}}" value="{{campusIndex}}" bindchange="onCampus">
       <view class="field">{{campusLabels[campusIndex]}} ▾</view>
     </picker>
-    <view class="field-label">地点</view>
-    <view class="field"><input value="{{form.place}}" bindinput="onInput" data-field="place" placeholder="操场" /></view>
+    <view class="field-label">地点 <text class="req">*</text></view>
+    <view class="field"><input value="{{form.place}}" bindinput="onInput" data-field="place" placeholder="例如：操场" /></view>
+    <view wx:if="{{formErrors.place}}" class="field-error">{{formErrors.place}}</view>
     <view class="field-label">集合说明</view>
-    <view class="field"><input value="{{form.placeNote}}" bindinput="onInput" data-field="placeNote" placeholder="西门集合" /></view>
+    <view class="field"><input value="{{form.placeNote}}" bindinput="onInput" data-field="placeNote" placeholder="西门集合（选填）" /></view>
+    <view wx:if="{{formErrors.placeNote}}" class="field-error">{{formErrors.placeNote}}</view>
+    <view class="demo-note">开始需晚于当前 30 分钟，结束晚于开始，报名截止不晚于开始；最终以服务端判定为准。</view>
   </view>
 
   <view wx:if="{{current === 2}}" class="card">
-    <view class="field-label">人数下限</view>
-    <view class="field"><input type="number" value="{{form.minNum}}" bindinput="onNumber" data-field="minNum" /></view>
-    <view class="field-label">人数上限</view>
-    <view class="field"><input type="number" value="{{form.maxNum}}" bindinput="onNumber" data-field="maxNum" /></view>
-    <view class="field-label">报名截止时间</view>
-    <view class="field"><input value="{{form.enrollDeadline}}" bindinput="onInput" data-field="enrollDeadline" placeholder="2026-11-29 19:00:00" /></view>
-    <view class="demo-note">时间、人数与敏感词由服务端校验；这里只收集输入。</view>
+    <view class="field-label">人数下限 <text class="req">*</text></view>
+    <view class="field"><input type="number" value="{{form.minNum}}" bindinput="onNumber" data-field="minNum" placeholder="至少 2 人" /></view>
+    <view wx:if="{{formErrors.minNum}}" class="field-error">{{formErrors.minNum}}</view>
+    <view class="field-label">人数上限 <text class="req">*</text></view>
+    <view class="field"><input type="number" value="{{form.maxNum}}" bindinput="onNumber" data-field="maxNum" placeholder="2–20 人" /></view>
+    <view wx:if="{{formErrors.maxNum}}" class="field-error">{{formErrors.maxNum}}</view>
+    <view class="switch-row" bindtap="onNeedConfirm">
+      <view class="switch-box {{form.needConfirm ? 'on' : ''}}"><view class="switch-knob"></view></view>
+      <view class="switch-text">
+        <view class="switch-title">报名需要我确认</view>
+        <view class="switch-desc">开启后报名先进入待确认，通过前不占名额</view>
+      </view>
+    </view>
+    <view class="demo-note">人数 2–20 人（含发起人）；发布即由你占 1 个名额。</view>
   </view>
 
   <view wx:if="{{current === 3}}" class="card">
-    <view class="field-label">活动说明</view>
+    <view class="field-label">活动说明 <text class="req">*</text></view>
     <view class="field"><textarea value="{{form.description}}" bindinput="onInput" data-field="description" placeholder="说清楚做什么、怎么集合" /></view>
-    <view class="field-label">标签（用逗号分隔，1–5 个）</view>
-    <view class="field"><input value="{{tagsText}}" bindinput="onTags" placeholder="跑步,自习,拼饭" /></view>
-    <view class="field-label">图片</view>
-    <view class="btn-outline" bindtap="pickImage">图片稍后上传</view>
+    <view wx:if="{{formErrors.description}}" class="field-error">{{formErrors.description}}</view>
+    <view class="field-label">标签（点选 1–5 个，已选 {{form.tagIds.length}}）<text class="req"> *</text></view>
+    <view class="tag-grid">
+      <view
+        wx:for="{{tagOptions}}"
+        wx:key="id"
+        class="tag {{item.selected ? 'tag-on' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onToggleTag"
+      >{{item.name}}</view>
+    </view>
+    <view wx:if="{{formErrors.tags}}" class="field-error">{{formErrors.tags}}</view>
+    <view class="field-label">图片（选填，最多 3 张，jpg/png ≤ 2MB）</view>
+    <view class="image-grid">
+      <view wx:for="{{form.imageUrls}}" wx:key="*this" class="image-item">
+        <image src="{{item}}" mode="aspectFill" class="image-thumb" />
+        <view class="image-remove" data-index="{{index}}" bindtap="removeImage">×</view>
+      </view>
+      <view wx:if="{{form.imageUrls.length < 3}}" class="image-add" bindtap="pickImage">＋</view>
+    </view>
+    <view wx:if="{{uploading}}" class="sub mt">图片上传中…</view>
   </view>
 
   <view wx:if="{{current === 4}}" class="card">
     <view class="title">{{form.title || '未填写标题'}}</view>
     <view class="sub mt">{{typeLabels[typeIndex]}} · {{campusLabels[campusIndex]}} · {{form.place}}</view>
     <view class="sub mt">{{form.startTime}} 起 · {{form.minNum}}–{{form.maxNum}} 人</view>
-    <view class="sub mt">标签：{{tagsText || '无'}}</view>
+    <view class="sub mt">标签：{{selectedTagNames || '无'}}</view>
     <view class="divider"></view>
     <view wx:if="{{!submitted}}" class="demo-note">提交后状态为 PENDING，进入审核队列；未审核通过不会出现在公开列表。</view>
     <view wx:if="{{submitted}}" class="sub primary">状态：PENDING · 已提交审核</view>

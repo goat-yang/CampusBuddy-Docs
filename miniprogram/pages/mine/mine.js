@@ -26,10 +26,13 @@ Page({
   goFavorites: function () {
     wx.navigateTo({ url: '/pages/mine/favorites/favorites' });
   },
+  goSettings: function () {
+    wx.navigateTo({ url: '/pages/mine/settings/settings' });
+  },
+  goLegal: function () {
+    wx.navigateTo({ url: '/pages/mine/legal/legal' });
+  },
   goLogin: function () {
     wx.navigateTo({ url: '/pages/login/login' });
-  },
-  placeholder: function (e) {
-    wx.showToast({ title: (e.currentTarget.dataset.title || '该功能') + '还没接上', icon: 'none' });
   }
 });

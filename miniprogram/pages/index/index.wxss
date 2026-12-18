@@ -95,3 +95,10 @@
   font-size: 22rpx;
   color: #4b5565;
 }
+
+.load-tip {
+  text-align: center;
+  color: #9aa4b2;
+  font-size: 22rpx;
+  padding: 24rpx 0 8rpx;
+}

@@ -1,12 +1,36 @@
 const request = require('../../api/request.js');
 
-function saveSession(data) {
+const TAB_PAGES = [
+  '/pages/index/index',
+  '/pages/enrollments/enrollments',
+  '/pages/activity/publish/publish',
+  '/pages/message/message',
+  '/pages/mine/mine'
+];
+
+function goAfterLogin(redirect) {
+  if (!redirect) {
+    wx.switchTab({ url: '/pages/index/index' });
+    return;
+  }
+  let target = redirect;
+  try { target = decodeURIComponent(target); } catch (e) { /* 已是明文 */ }
+  const path = target.split('?')[0];
+  // tabBar 页不能 navigateTo/redirectTo，必须 switchTab。
+  if (TAB_PAGES.indexOf(path) >= 0) {
+    wx.switchTab({ url: path });
+  } else {
+    wx.redirectTo({ url: target });
+  }
+}
+
+function saveSession(data, redirect) {
   wx.setStorageSync('accessToken', data.accessToken);
   if (data.refreshToken) wx.setStorageSync('refreshToken', data.refreshToken);
   const app = getApp();
   if (app && app.globalData) app.globalData.token = data.accessToken;
   wx.showToast({ title: '登录成功', icon: 'success' });
-  wx.switchTab({ url: '/pages/index/index' });
+  goAfterLogin(redirect);
 }
 
 Page({
@@ -19,6 +43,9 @@ Page({
     sent: false,
     sending: false,
     loading: false
+  },
+  onLoad: function (options) {
+    this.redirect = (options && options.redirect) || '';
   },
   usePassword: function () {
     this.setData({ mode: 'CAMPUS_PASSWORD' });
@@ -84,7 +111,7 @@ Page({
     this.setData({ loading: true });
     request.request({ url: '/auth/login', method: 'POST', data: payload, auth: false }).then(function (data) {
       self.setData({ loading: false });
-      saveSession(data);
+      saveSession(data, self.redirect);
     }).catch(function () {
       self.setData({ loading: false });
     });
@@ -107,7 +134,7 @@ Page({
           auth: false
         }).then(function (data) {
           self.setData({ loading: false });
-          saveSession(data);
+          saveSession(data, self.redirect);
         }).catch(function () {
           self.setData({ loading: false });
         });

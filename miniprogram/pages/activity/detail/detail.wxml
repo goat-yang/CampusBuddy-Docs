@@ -24,8 +24,8 @@
   <view class="card">
     <view class="section-title">发起人</view>
     <view class="row between">
-      <text>{{detail.publisherProfile.nickname}}</text>
-      <text class="sub">{{creditText}} {{detail.publisherProfile.creditScore}}</text>
+      <text>{{publisher.nickname}}</text>
+      <text class="sub">{{creditText}} {{publisher.creditScore}}</text>
     </view>
     <view class="divider"></view>
     <view class="sub">{{detail.description}}</view>

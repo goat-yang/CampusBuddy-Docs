@@ -30,7 +30,11 @@ Page({
     ],
     typeLabels: TYPE_LABELS,
     campusLabels: CAMPUS_LABELS,
-    sortLabels: SORT_LABELS
+    sortLabels: SORT_LABELS,
+    recoMode: true,
+    pageNum: 1,
+    hasMore: true,
+    loadingMore: false
   },
 
   onShow: function () {
@@ -57,7 +61,13 @@ Page({
 
   onType: function (e) {
     const idx = Number(e.detail.value);
-    this.setData({ typeIndex: idx, typeText: TYPE_LABELS[idx] }, () => this.apply());
+    const type = TYPE_VALUES[idx];
+    const quickFilters = this.data.quickFilters.map(function (item, i) {
+      if (i !== 1 && i !== 2) return Object.assign({}, item);
+      const active = (i === 1 && type === 'SPORT') || (i === 2 && type === 'STUDY');
+      return { text: item.text, active: active, cls: active ? 'chip-on' : '' };
+    });
+    this.setData({ typeIndex: idx, typeText: TYPE_LABELS[idx], quickFilters: quickFilters }, () => this.apply());
   },
 
   onSort: function (e) {
@@ -65,13 +75,23 @@ Page({
     this.setData({ sortIndex: idx, sortText: SORT_LABELS[idx] }, () => this.apply());
   },
 
+  // 契约里 type 是单值，运动/自习 chip 必须互斥，并与类型下拉双向联动，
+  // 否则同选时会既不进推荐也不带 type 参数，造成筛选错配。
   onQuick: function (e) {
     const index = Number(e.currentTarget.dataset.index);
     const quickFilters = this.data.quickFilters.map(function (item, i) {
-      const active = i === index ? !item.active : item.active;
+      if (i !== 1 && i !== 2) return Object.assign({}, item);
+      const active = i === index ? !item.active : false;
       return { text: item.text, active: active, cls: active ? 'chip-on' : '' };
     });
-    this.setData({ quickFilters: quickFilters }, () => this.apply());
+    let typeIndex = this.data.typeIndex;
+    if (index === 1) typeIndex = quickFilters[1].active ? TYPE_VALUES.indexOf('SPORT') : 0;
+    else if (index === 2) typeIndex = quickFilters[2].active ? TYPE_VALUES.indexOf('STUDY') : 0;
+    this.setData({
+      quickFilters: quickFilters,
+      typeIndex: typeIndex,
+      typeText: TYPE_LABELS[typeIndex]
+    }, () => this.apply());
   },
 
   loadUnread: function () {
@@ -87,46 +107,75 @@ Page({
     const type = TYPE_VALUES[d.typeIndex];
     const campus = d.campusTouched ? CAMPUS_VALUES[d.campusIndex] : 'ALL';
     const tonight = d.quickFilters[0].active;
-    const sport = d.quickFilters[1].active;
-    const study = d.quickFilters[2].active;
-    let typeFilter = type;
-    if (typeFilter === 'ALL' && sport && !study) typeFilter = 'SPORT';
-    if (typeFilter === 'ALL' && study && !sport) typeFilter = 'STUDY';
-    const isReco = !keyword && typeFilter === 'ALL' && campus === 'ALL' && !tonight && d.sortIndex === 0;
+    const isReco = !keyword && type === 'ALL' && campus === 'ALL' && !tonight && d.sortIndex === 0;
+
+    this.setData({
+      recoMode: isReco,
+      pageNum: 1,
+      hasMore: true,
+      loadingMore: false,
+      activities: []
+    });
+    this.fetchList(1, false, isReco, keyword, type, campus, tonight);
+  },
+
+  // 推荐流契约没有 total，满页就认为还有下一页；检索流用 total 精确判断。
+  fetchList: function (pageNum, append, isReco, keyword, type, campus, tonight) {
+    const seq = (this.fetchSeq || 0) + 1;
+    this.fetchSeq = seq;
+    this.setData({ loadingMore: append });
     const self = this;
-
+    let promise;
     if (isReco) {
-      request.get('/reco/for-you', { pageSize: 10 }).then(function (feed) {
-        const list = (feed && feed.list) || [];
-        self.setData({
-          activities: list,
-          isReco: true,
-          sectionTitle: '为你推荐',
-          degraded: !!(feed && feed.degraded),
-          showDegraded: !!(feed && feed.degraded)
-        });
-      }).catch(function () {
-        self.setData({ activities: [], isReco: true, sectionTitle: '为你推荐', showDegraded: false });
-      });
-      return;
+      promise = request.get('/reco/for-you', { scene: 'home', pageNum: pageNum, pageSize: 10 });
+    } else {
+      const query = { pageNum: pageNum, pageSize: 20, sort: SORT_VALUES[this.data.sortIndex] };
+      if (keyword) query.keyword = keyword;
+      if (type !== 'ALL') query.type = type;
+      if (campus !== 'ALL') query.campus = campus;
+      if (tonight) query.timeRange = 'tonight';
+      promise = request.get('/activities', query);
     }
-
-    const query = { pageNum: 1, pageSize: 20, sort: SORT_VALUES[d.sortIndex] };
-    if (keyword) query.keyword = keyword;
-    if (typeFilter !== 'ALL') query.type = typeFilter;
-    if (campus !== 'ALL') query.campus = campus;
-    if (tonight) query.timeRange = 'tonight';
-
-    request.get('/activities', query).then(function (page) {
+    promise.then(function (res) {
+      if (seq !== self.fetchSeq) return;
+      const list = (res && res.list) || [];
+      const pageSize = isReco ? 10 : 20;
+      const merged = append ? self.data.activities.concat(list) : list;
+      const total = res && typeof res.total === 'number' ? res.total : null;
+      const degraded = isReco ? !!(res && res.degraded) : false;
       self.setData({
-        activities: (page && page.list) || [],
-        isReco: false,
-        sectionTitle: '筛选结果',
-        showDegraded: false
+        activities: merged,
+        isReco: isReco,
+        sectionTitle: isReco ? '为你推荐' : '筛选结果',
+        degraded: degraded,
+        showDegraded: degraded,
+        pageNum: pageNum,
+        hasMore: list.length >= pageSize && (total === null || merged.length < total),
+        loadingMore: false
       });
     }).catch(function () {
-      self.setData({ activities: [], isReco: false, sectionTitle: '筛选结果', showDegraded: false });
+      if (seq !== self.fetchSeq) return;
+      self.setData({
+        activities: append ? self.data.activities : [],
+        isReco: isReco,
+        sectionTitle: isReco ? '为你推荐' : '筛选结果',
+        showDegraded: false,
+        loadingMore: false,
+        hasMore: false
+      });
     });
+  },
+
+  onReachBottom: function () {
+    const d = this.data;
+    if (!d.hasMore || d.loadingMore) return;
+    this.fetchList(
+      d.pageNum + 1, true, d.recoMode,
+      (d.keyword || '').trim(),
+      TYPE_VALUES[d.typeIndex],
+      d.campusTouched ? CAMPUS_VALUES[d.campusIndex] : 'ALL',
+      d.quickFilters[0].active
+    );
   },
 
   reset: function () {

@@ -10,6 +10,8 @@
     "pages/mine/interests/interests",
     "pages/mine/favorites/favorites",
     "pages/mine/credit/credit",
+    "pages/mine/settings/settings",
+    "pages/mine/legal/legal",
     "pages/login/login"
   ],
   "window": {

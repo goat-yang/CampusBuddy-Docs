@@ -6,18 +6,18 @@
 
 ## 从这里开始
 
-| 你要做什么 | 入口 |
-| --- | --- |
-| 看全过程怎么排 | [过程、可行性与风险](docs/15-process-feasibility-risk.md) |
-| 看产品要解决什么 | [愿景与范围](docs/01-vision-and-scope.md)、[PRD](docs/02-prd.md) |
-| 看市场、竞品与是否值得做 | [市场调研](docs/06-market-research.md)、[经济分析](docs/07-economic-analysis.md) |
-| 看上大工号怎么登录、验证码怎么申请 | [校园身份](docs/16-campus-identity.md) |
-| 看十周怎么交付 | [开发大纲](docs/10-baseline-and-batches.md)、[六人分工](docs/05-team-and-modules.md)、[按周任务板](docs/17-weekly-board.md) |
-| 实现接口（Agent 先读） | [OpenAPI 真源](contracts/openapi.yaml)、[Agent 契约](contracts/AGENT_CONTRACT.md)、[总体 TRD](docs/03-trd.md)、[接口说明](docs/04-api-contract.md)、[数据模型](docs/11-data-model.md) |
-| 领取模块 | [A 用户鉴权](docs/trd/a-auth.md)、[B 活动报名](docs/trd/b-activity.md)、[C 推荐](docs/trd/c-reco.md)、[D 信用运营](docs/trd/d-credit-ops.md)、[E 小程序](docs/trd/e-miniprogram.md)、[F Web](docs/trd/f-web.md) |
-| 落地：扫码预览或备案域名 | [部署说明](docs/13-deployment.md)、[开发环境](docs/18-dev-environment.md) |
-| 提交与联调 | [工程规范](docs/08-engineering-standards.md)、[GitHub 协作](docs/09-github-collaboration.md) |
-| 看谁负责哪一块 | [人员表](docs/team/team-signup-template.csv)、[六人分工](docs/05-team-and-modules.md) |
+| 你要做什么             | 入口                                                                                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 看全过程怎么排           | [过程、可行性与风险](docs/15-process-feasibility-risk.md)                                                                                                                                          |
+| 看产品要解决什么          | [愿景与范围](docs/01-vision-and-scope.md)、[PRD](docs/02-prd.md)                                                                                                                                |
+| 看市场、竞品与是否值得做      | [市场调研](docs/06-market-research.md)、[经济分析](docs/07-economic-analysis.md)                                                                                                                   |
+| 看上大工号怎么登录、验证码怎么申请 | [校园身份](docs/16-campus-identity.md)                                                                                                                                                        |
+| 看十周怎么交付           | [开发大纲](docs/10-baseline-and-batches.md)、[六人分工](docs/05-team-and-modules.md)、[按周任务板](docs/17-weekly-board.md)                                                                              |
+| 实现接口（Agent 先读）    | [OpenAPI 真源](contracts/openapi.yaml)、[Agent 契约](contracts/AGENT_CONTRACT.md)、[总体 TRD](docs/03-trd.md)、[接口说明](docs/04-api-contract.md)、[数据模型](docs/11-data-model.md)                       |
+| 领取模块              | [A 用户鉴权](docs/trd/a-auth.md)、[B 活动报名](docs/trd/b-activity.md)、[C 推荐](docs/trd/c-reco.md)、[D 信用运营](docs/trd/d-credit-ops.md)、[E 小程序](docs/trd/e-miniprogram.md)、[F Web](docs/trd/f-web.md) |
+| 落地：扫码预览或备案域名      | [部署说明](docs/13-deployment.md)、[开发环境](docs/18-dev-environment.md)                                                                                                                          |
+| 提交与联调             | [工程规范](docs/08-engineering-standards.md)、[GitHub 协作](docs/09-github-collaboration.md)                                                                                                     |
+| 看谁负责哪一块           | [人员表](docs/team/team-signup-template.csv)、[六人分工](docs/05-team-and-modules.md)                                                                                                             |
 
 ## 架构
 

@@ -22,11 +22,8 @@ Page({
     if (!id) return;
     const self = this;
     request.patch('/notifications/' + id + '/read', { readFlag: true }).then(function () {
-      const list = self.data.list.map(function (item) {
-        return item.id === id ? Object.assign({}, item, { readFlag: true }) : item;
-      });
-      const unread = list.filter(function (item) { return !item.readFlag; }).length;
-      self.setData({ list: list, unreadCount: unread });
+      // unreadCount 是服务端全量口径，不能用当前页列表重算。
+      self.load();
     }).catch(function () {});
   },
   goDetail: function (e) {

@@ -53,5 +53,7 @@
     showReason="{{isReco}}"
     bindtapcard="goDetail"
   />
-  <empty-state wx:if="{{activities.length === 0}}" text="没有符合条件的活动" />
+  <empty-state wx:if="{{activities.length === 0 && !loadingMore}}" text="没有符合条件的活动" />
+  <view wx:if="{{loadingMore}}" class="load-tip">加载中…</view>
+  <view wx:elif="{{!hasMore && activities.length > 0}}" class="load-tip">没有更多了</view>
 </view>

@@ -1,11 +1,35 @@
 /**
  * 统一请求层。只认 HTTP 200 且 body.code === 0。
- * 静态原型阶段不调用网络；本文件供接入真实接口时使用。
+ * 401 先用 refreshToken 调 /auth/refresh 续期并重试一次；续期失败才清 token 跳登录。
  */
 const config = require('../config.js');
 
-// 并发 401 时只跳一次登录页，避免重复 reLaunch（时间戳节流，不依赖回调时机）
+// 并发 401 时只跳一次登录页（时间戳节流，不依赖回调时机）
 let lastLoginRedirectAt = 0;
+// 并发 401 共用一次续期，避免重复刷新 refreshToken
+let refreshingPromise = null;
+
+// 从响应 Date 头记录服务端时间，发布页校验不用设备本机时间。
+let serverTimeMs = 0;
+let serverTimeLocalMs = 0;
+
+function noteServerDate(header) {
+  const raw = header && (header.Date || header.date);
+  if (!raw) return;
+  const parsed = Date.parse(raw);
+  if (!isNaN(parsed)) {
+    serverTimeMs = parsed;
+    serverTimeLocalMs = Date.now();
+  }
+}
+
+// 优先返回校准后的服务端时间；没有拿过响应头时回退本机时间。
+function now() {
+  if (serverTimeMs && serverTimeLocalMs) {
+    return serverTimeMs + (Date.now() - serverTimeLocalMs);
+  }
+  return Date.now();
+}
 
 const CODE_MESSAGE = {
   40001: '请检查输入内容',
@@ -30,6 +54,78 @@ function uuid() {
   });
 }
 
+function saveTokens(data) {
+  wx.setStorageSync('accessToken', data.accessToken);
+  if (data.refreshToken) wx.setStorageSync('refreshToken', data.refreshToken);
+  if (typeof getApp === 'function') {
+    const app = getApp();
+    if (app && app.globalData) app.globalData.token = data.accessToken;
+  }
+}
+
+// 直接用 wx.request 调刷新接口，避免走 request() 自己触发 401 递归。
+function refreshTokens() {
+  if (refreshingPromise) return refreshingPromise;
+  const refreshToken = wx.getStorageSync('refreshToken');
+  if (!refreshToken) return Promise.reject({ code: 40100 });
+  refreshingPromise = new Promise(function (resolve, reject) {
+    wx.request({
+      url: config.BASE_URL + '/auth/refresh',
+      method: 'POST',
+      data: { refreshToken: refreshToken },
+      header: { 'content-type': 'application/json' },
+      success: function (res) {
+        noteServerDate(res.header);
+        const body = res.data || {};
+        if (res.statusCode === 200 && body.code === 0 && body.data && body.data.accessToken) {
+          saveTokens(body.data);
+          resolve(body.data);
+        } else {
+          reject(body);
+        }
+      },
+      fail: function (err) {
+        reject(err);
+      }
+    });
+  }).then(function (data) {
+    refreshingPromise = null;
+    return data;
+  }, function (err) {
+    refreshingPromise = null;
+    throw err;
+  });
+  return refreshingPromise;
+}
+
+function redirectToLogin() {
+  wx.removeStorageSync('accessToken');
+  wx.removeStorageSync('refreshToken');
+  if (typeof getApp === 'function') {
+    const app = getApp();
+    if (app && app.globalData) app.globalData.token = '';
+  }
+  const t = Date.now();
+  if (t - lastLoginRedirectAt <= 1000) return;
+  lastLoginRedirectAt = t;
+
+  let redirect = '';
+  if (typeof getCurrentPages === 'function') {
+    const pages = getCurrentPages();
+    const current = pages[pages.length - 1];
+    if (current && current.route && current.route !== 'pages/login/login') {
+      const params = current.options || {};
+      const query = Object.keys(params).map(function (key) {
+        return key + '=' + encodeURIComponent(params[key]);
+      }).join('&');
+      redirect = '/' + current.route + (query ? '?' + query : '');
+    }
+  }
+  wx.reLaunch({
+    url: '/pages/login/login' + (redirect ? '?redirect=' + encodeURIComponent(redirect) : '')
+  });
+}
+
 function request(options) {
   const opts = options || {};
   const method = opts.method || 'GET';
@@ -37,7 +133,11 @@ function request(options) {
   const token = wx.getStorageSync('accessToken');
 
   if (opts.auth !== false && token) header.Authorization = 'Bearer ' + token;
-  if (opts.idempotent) header['Idempotency-Key'] = uuid();
+  if (opts.idempotent) {
+    // 续期后重试必须复用同一个幂等键，否则服务端识别为两笔写操作。
+    if (!opts._idempotencyKey) opts._idempotencyKey = uuid();
+    header['Idempotency-Key'] = opts._idempotencyKey;
+  }
 
   return new Promise(function (resolve, reject) {
     wx.request({
@@ -46,28 +146,33 @@ function request(options) {
       data: opts.data,
       header: header,
       success: function (res) {
+        noteServerDate(res.header);
         const body = res.data || {};
-        if (res.statusCode === 401 || body.code === 40100) {
-          wx.removeStorageSync('accessToken');
-          // 同步清掉内存态，避免页面读到过期 token
-          if (typeof getApp === 'function') {
-            const app = getApp();
-            if (app && app.globalData) app.globalData.token = '';
-          }
-          // reLaunch 清栈跳登录，避免 navigateTo 在多个 401 并发时把登录页层层压栈
-          // 1 秒内只跳一次：用时间戳而非 complete 回调，避免回调同步触发时开关过早重置
-          const now = Date.now();
-          if (now - lastLoginRedirectAt > 1000) {
-            lastLoginRedirectAt = now;
-            wx.reLaunch({ url: '/pages/login/login' });
-          }
+        const unauthorized = res.statusCode === 401 || body.code === 40100;
+
+        // 还有 refreshToken 且没重试过：续期后重放原请求，用户无感。
+        if (unauthorized && !opts._retried && wx.getStorageSync('refreshToken')) {
+          refreshTokens().then(function () {
+            return request(Object.assign({}, opts, { _retried: true }));
+          }).then(resolve).catch(function (err) {
+            redirectToLogin();
+            reject(err);
+          });
+          return;
+        }
+
+        // 续期失败 / 没有 refreshToken：清栈跳登录，并带上原页面地址。
+        if (unauthorized) {
+          redirectToLogin();
           reject(body);
           return;
         }
+
         if (res.statusCode === 200 && body.code === 0) {
           resolve(body.data);
           return;
         }
+
         if (!opts.silent) {
           wx.showToast({
             title: CODE_MESSAGE[body.code] || body.message || '操作失败',
@@ -88,17 +193,66 @@ function read(url, data, options) {
   return request(Object.assign({ url: url, data: data, method: 'GET' }, options || {}));
 }
 
-function write(method, url, data) {
-  return request({ url: url, data: data, method: method, idempotent: true });
+function write(method, url, data, options) {
+  return request(Object.assign({ url: url, data: data, method: method, idempotent: true }, options || {}));
+}
+
+// 文件上传：契约 POST /files/image 是 multipart，字段名为 file，必须带 Idempotency-Key。
+// wx.uploadFile 的响应是字符串，这里按请求层同一规则解析：HTTP 200 且 code===0 才算成功。
+function upload(url, filePath, options) {
+  const opts = options || {};
+  const token = wx.getStorageSync('accessToken');
+  const header = {};
+  if (token) header.Authorization = 'Bearer ' + token;
+  const idempotencyKey = opts.idempotencyKey || uuid();
+  header['Idempotency-Key'] = idempotencyKey;
+  return new Promise(function (resolve, reject) {
+    wx.uploadFile({
+      url: config.BASE_URL + url,
+      filePath: filePath,
+      name: 'file',
+      header: header,
+      success: function (res) {
+        let body = {};
+        try {
+          body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+        } catch (e) {
+          body = {};
+        }
+        if (res.statusCode === 401 || body.code === 40100) {
+          redirectToLogin();
+          reject(body);
+          return;
+        }
+        if (res.statusCode === 200 && body.code === 0) {
+          resolve(body.data);
+          return;
+        }
+        if (!opts.silent) {
+          wx.showToast({
+            title: CODE_MESSAGE[body.code] || body.message || '上传失败',
+            icon: 'none'
+          });
+        }
+        reject(body);
+      },
+      fail: function () {
+        wx.showToast({ title: '网络异常，上传失败', icon: 'none' });
+        reject({ code: 50000, message: 'network error' });
+      }
+    });
+  });
 }
 
 module.exports = {
   request: request,
   get: read,
-  post: function (url, data) { return write('POST', url, data); },
+  post: function (url, data, options) { return write('POST', url, data, options); },
   put: function (url, data) { return write('PUT', url, data); },
   patch: function (url, data) { return write('PATCH', url, data); },
   del: function (url, data) { return write('DELETE', url, data); },
+  upload: upload,
   CODE_MESSAGE: CODE_MESSAGE,
-  uuid: uuid
+  uuid: uuid,
+  now: now
 };

@@ -38,7 +38,7 @@
     <view class="entry-arrow">›</view>
   </view>
 
-  <view class="card entry" bindtap="placeholder" data-title="订阅消息授权">
+  <view class="card entry" bindtap="goSettings">
     <view class="entry-icon">消</view>
     <view class="entry-body">
       <view class="entry-title">消息设置与订阅授权</view>
@@ -47,7 +47,7 @@
     <view class="entry-arrow">›</view>
   </view>
 
-  <view class="card entry muted" bindtap="placeholder" data-title="免责声明">
+  <view class="card entry muted" bindtap="goLegal">
     <view class="entry-icon">法</view>
     <view class="entry-body">
       <view class="entry-title">免责声明与注销</view>
