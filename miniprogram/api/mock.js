@@ -173,7 +173,8 @@ const activities = [
 
 const TYPE_LABEL = {
   MEAL: '拼饭', SPORT: '运动', STUDY: '自习', TRIP: '出行',
-  CONTEST: '竞赛', FUN: '娱乐', OTHER: '其他'
+  CONTEST: '竞赛', FUN: '娱乐', LECTURE: '讲座', CLUB: '社团',
+  GAME: '游戏', MUSIC: '音乐', VOLUNTEER: '志愿', OTHER: '其他'
 };
 
 const CAMPUS_LABEL = {

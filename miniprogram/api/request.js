@@ -11,6 +11,7 @@ const CODE_MESSAGE = {
   40001: '请检查输入内容',
   40100: '登录已过期，请重新登录',
   40300: '先绑定学号才能继续',
+  40301: '信用分不足，暂时不能发布或报名',
   40400: '内容不存在或不属于你',
   40901: '活动状态不允许该操作',
   40902: '你已经报名过这场活动',
@@ -53,12 +54,13 @@ function request(options) {
             const app = getApp();
             if (app && app.globalData) app.globalData.token = '';
           }
-          // reLaunch 清栈跳登录，避免 navigateTo 在多个 401 并发时把登录页层层压栈
-          // 1 秒内只跳一次：用时间戳而非 complete 回调，避免回调同步触发时开关过早重置
-          const now = Date.now();
-          if (now - lastLoginRedirectAt > 1000) {
-            lastLoginRedirectAt = now;
-            wx.reLaunch({ url: '/pages/login/login' });
+          // 浏览公开页时不要把「没登录」当成登录过期。
+          if (opts.redirectOn401 !== false) {
+            const now = Date.now();
+            if (now - lastLoginRedirectAt > 1000) {
+              lastLoginRedirectAt = now;
+              wx.reLaunch({ url: '/pages/login/login' });
+            }
           }
           reject(body);
           return;
@@ -67,10 +69,12 @@ function request(options) {
           resolve(body.data);
           return;
         }
-        wx.showToast({
-          title: CODE_MESSAGE[body.code] || body.message || '操作失败',
-          icon: 'none'
-        });
+        if (!opts.silent) {
+          wx.showToast({
+            title: CODE_MESSAGE[body.code] || body.message || '操作失败',
+            icon: 'none'
+          });
+        }
         reject(body);
       },
       fail: function () {

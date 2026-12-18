@@ -1,7 +1,7 @@
 App({
   globalData: {
     token: '',
-    demoMode: true
+    demoMode: false
   },
   onLaunch() {
     const token = wx.getStorageSync('accessToken');
