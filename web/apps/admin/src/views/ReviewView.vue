@@ -25,6 +25,7 @@ const pageSize = 10;
 const loading = ref(true);
 const error = ref("");
 const selectedId = ref(null);
+const picked = ref([]);
 
 const confirmAction = ref("");
 const rejectReason = ref("");
@@ -32,6 +33,25 @@ const busy = ref(false);
 const actionError = ref("");
 
 const selected = computed(() => list.value.find((item) => item.id === selectedId.value) || null);
+
+function togglePick(id) {
+  picked.value = picked.value.includes(id) ? picked.value.filter((item) => item !== id) : [...picked.value, id];
+}
+
+async function passPicked() {
+  if (!picked.value.length || busy.value) return;
+  busy.value = true;
+  try {
+    const result = await adminApi.auditBatch(picked.value);
+    toast.success(`已通过 ${result.passed || 0} 条，跳过 ${result.skipped || 0} 条`);
+    picked.value = [];
+    await load(pageNum.value);
+  } catch (e) {
+    toast.error(e.message || "批量通过失败");
+  } finally {
+    busy.value = false;
+  }
+}
 
 async function load(page = pageNum.value) {
   loading.value = true;
@@ -100,6 +120,12 @@ onMounted(() => load(1));
     />
     <div v-else class="layout">
       <section class="list card">
+        <div class="batch-bar">
+          <span class="muted small">已选 {{ picked.length }} 条</span>
+          <button class="btn btn-primary btn-sm" type="button" :disabled="!picked.length || busy" @click="passPicked">
+            批量通过
+          </button>
+        </div>
         <button
           v-for="item in list"
           :key="item.id"
@@ -108,7 +134,16 @@ onMounted(() => load(1));
           type="button"
           @click="selectedId = item.id"
         >
-          <span class="item-title">{{ item.title }}</span>
+          <span class="item-row">
+            <input
+              class="pick"
+              type="checkbox"
+              :checked="picked.includes(item.id)"
+              @click.stop
+              @change="togglePick(item.id)"
+            />
+            <span class="item-title">{{ item.title }}</span>
+          </span>
           <span class="item-meta">
             {{ typeLabel(item.type) }} · {{ campusLabel(item.campus) }} · {{ item.publisher.nickname }}
           </span>
@@ -123,6 +158,7 @@ onMounted(() => load(1));
         <div class="detail-head">
           <div>
             <h2>{{ selected.title }}</h2>
+            <p v-if="selected.pinRequested" class="muted small">社团申请了置顶。通过审核不会自动改变推荐排序。</p>
             <p class="muted small">
               {{ typeLabel(selected.type) }} · {{ campusLabel(selected.campus) }} · 活动编号 {{ selected.id }}
             </p>
@@ -281,6 +317,30 @@ onMounted(() => load(1));
   border-color: var(--line);
   color: var(--ink);
   box-shadow: var(--shadow);
+}
+
+.batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pick {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  flex-shrink: 0;
 }
 
 .item-title {

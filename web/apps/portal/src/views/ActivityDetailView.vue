@@ -83,6 +83,10 @@ const action = computed(() => {
   const item = detail.value;
   if (!item) return { text: "加载中", disabled: true };
   if (!loggedIn.value) return { text: "登录后报名", disabled: false, toLogin: true };
+  const accountStatus = auth.me && auth.me.status;
+  if (accountStatus === "BANNED_ENROLL" || accountStatus === "BANNED_ALL") {
+    return { text: "账号已被限制报名", disabled: true };
+  }
   if (isPublisher.value) return { text: "你发起的活动", disabled: true };
   const status = item.myEnrollmentStatus;
   if (status === "APPLYING") return { text: "已提交，等待发起人确认", disabled: true };
@@ -90,6 +94,7 @@ const action = computed(() => {
   if (status === "WAITLIST") return { text: "候补中，可取消", disabled: true };
   if (!["SIGNUP", "GROUPED"].includes(item.status)) return { text: "当前不可报名", disabled: true };
   if (deadline.value.expired) return { text: "报名已截止", disabled: true };
+  if (item.remainCount <= 0 && item.allowWaitlist) return { text: "加入候补", disabled: false };
   if (item.remainCount <= 0) return { text: "名额已满", disabled: true };
   return { text: "立即报名", disabled: false };
 });
@@ -218,7 +223,8 @@ async function submitReport() {
       targetType: "ACTIVITY",
       targetId: activityId.value,
       reasonType: reportForm.reasonType,
-      content: reportForm.content.trim()
+      content: reportForm.content.trim(),
+      evidenceUrls: []
     });
     reportOpen.value = false;
     toast.success("举报已提交，可在举报进度中查看");
@@ -370,8 +376,11 @@ watch(
               取消报名
             </button>
 
-            <p v-if="detail.status === 'SIGNUP' && detail.remainCount <= 0" class="hint">
-              当前已满员，暂不支持候补，可稍后再看或联系发起人。
+            <p v-if="detail.remainCount <= 0 && detail.allowWaitlist && ['SIGNUP', 'GROUPED'].includes(detail.status)" class="hint">
+              名额已满。报名会进入候补，有人退出后按顺序补上。
+            </p>
+            <p v-else-if="detail.remainCount <= 0 && ['SIGNUP', 'GROUPED'].includes(detail.status)" class="hint">
+              当前已满员，这个活动没有开放候补。
             </p>
           </section>
 

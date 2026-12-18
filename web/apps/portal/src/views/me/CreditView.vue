@@ -4,11 +4,13 @@ import ErrorBlock from "@shared/components/ErrorBlock.vue";
 import LoadingBlock from "@shared/components/LoadingBlock.vue";
 import Pager from "@shared/components/Pager.vue";
 import CreditBadge from "@shared/components/CreditBadge.vue";
-import { creditApi } from "@shared/api/endpoints.js";
+import { creditApi, userApi } from "@shared/api/endpoints.js";
+import { useToastStore } from "@shared/stores/toast.js";
 import { formatDateTime } from "@shared/utils/format.js";
 import { useAuthStore } from "@shared/stores/auth.js";
 
 const auth = useAuthStore();
+const toast = useToastStore();
 
 const rule = ref(null);
 const ruleError = ref("");
@@ -42,6 +44,18 @@ async function loadLogs(page = pageNum.value) {
     error.value = e.message || "信用流水加载失败";
   } finally {
     loading.value = false;
+  }
+}
+
+async function appeal(log) {
+  const reason = window.prompt("说明为什么这条扣分需要复核");
+  if (!reason || reason.trim().length < 2) return;
+  try {
+    await userApi.appeal(log.id, reason.trim());
+    log.appealed = true;
+    toast.success("已提交申诉，处理前原记录保持不变");
+  } catch (e) {
+    toast.error(e.message || "申诉失败");
   }
 }
 
@@ -89,6 +103,7 @@ onMounted(() => {
                 <th>变动</th>
                 <th>变动后</th>
                 <th>原因</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -99,6 +114,16 @@ onMounted(() => {
                 </td>
                 <td class="mono-nums">{{ log.afterScore }}</td>
                 <td>{{ log.reason }}</td>
+                <td class="appeal-cell">
+                  <button
+                    v-if="log.changeScore < 0 && !log.appealed"
+                    class="btn btn-ghost btn-sm"
+                    type="button"
+                    @click="appeal(log)"
+                  >
+                    申诉
+                  </button>
+                </td>
               </tr>
               <tr v-if="!logs.length">
                 <td colspan="4" class="empty">还没有信用流水</td>
@@ -113,6 +138,11 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.appeal-cell {
+  width: 72px;
+  text-align: right;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

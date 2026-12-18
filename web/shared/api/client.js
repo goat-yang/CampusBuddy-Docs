@@ -6,8 +6,31 @@ import { codeText } from "../utils/format.js";
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const API_BASE = (import.meta.env.VITE_API_BASE || "/api/v1").replace(/\/+$/, "");
 
-const TOKEN_KEY = "cb_token";
-const REFRESH_KEY = "cb_refresh_token";
+// 前台和运营后台是同一个域名下的两个页面。登录信息按应用分开存放，避免一边登录把另一边带过去。
+const SCOPE = String(import.meta.env.BASE_URL || "/").includes("/ops") ? "ops" : "portal";
+const TOKEN_KEY = `cb_${SCOPE}_token`;
+const REFRESH_KEY = `cb_${SCOPE}_refresh`;
+const ROLE_KEY = `cb_${SCOPE}_role`;
+
+function migrateSharedSession() {
+  if (SCOPE !== "portal") return;
+  try {
+    if (!localStorage.getItem(TOKEN_KEY) && localStorage.getItem("cb_token")) {
+      localStorage.setItem(TOKEN_KEY, localStorage.getItem("cb_token"));
+      const refresh = localStorage.getItem("cb_refresh_token");
+      const role = localStorage.getItem("cb_role");
+      if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+      if (role) localStorage.setItem(ROLE_KEY, role);
+    }
+    localStorage.removeItem("cb_token");
+    localStorage.removeItem("cb_refresh_token");
+    localStorage.removeItem("cb_role");
+  } catch (e) {
+    /* 隐私模式下忽略 */
+  }
+}
+
+migrateSharedSession();
 
 export const isMockMode = USE_MOCK;
 
@@ -45,10 +68,28 @@ export function setTokens(accessToken, refreshToken) {
   }
 }
 
+export function getStoredRole() {
+  try {
+    return localStorage.getItem(ROLE_KEY) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+export function setStoredRole(role) {
+  try {
+    if (role) localStorage.setItem(ROLE_KEY, role);
+    else localStorage.removeItem(ROLE_KEY);
+  } catch (e) {
+    /* 隐私模式下忽略 */
+  }
+}
+
 export function clearTokens() {
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(ROLE_KEY);
   } catch (e) {
     /* ignore */
   }
@@ -136,6 +177,15 @@ export async function request(method, path, options = {}) {
   if (response.status === 401 || code === 40100) {
     if (!silent401) notifyUnauthorized();
     throw new ApiError(40100, (envelope && envelope.message) || codeText(40100), response.status);
+  }
+
+  const banned =
+    code === 40300 &&
+    envelope &&
+    (envelope.message === "账号已封禁" || (envelope.data && envelope.data.field === "account"));
+  if (banned) {
+    clearTokens();
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("cb:banned"));
   }
 
   if (response.status !== 200 || code !== 0) {

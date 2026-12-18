@@ -13,14 +13,25 @@ const toast = useToastStore();
 
 const bare = computed(() => !!route.meta.bare);
 
+let kicked = false;
+
 function onUnauthorized() {
   auth.logout();
   toast.error("登录已过期，请重新登录");
   if (route.path !== "/login") router.push({ path: "/login", query: { redirect: route.fullPath } });
 }
 
+function onBanned() {
+  if (kicked) return;
+  kicked = true;
+  auth.logout();
+  toast.error("账号已封禁");
+  if (route.path !== "/login") router.push("/login");
+}
+
 onMounted(async () => {
   window.addEventListener("cb:unauthorized", onUnauthorized);
+  window.addEventListener("cb:banned", onBanned);
   if (auth.isLoggedIn && !auth.me) {
     try {
       await auth.fetchMe();
@@ -30,7 +41,10 @@ onMounted(async () => {
   }
 });
 
-onUnmounted(() => window.removeEventListener("cb:unauthorized", onUnauthorized));
+onUnmounted(() => {
+  window.removeEventListener("cb:unauthorized", onUnauthorized);
+  window.removeEventListener("cb:banned", onBanned);
+});
 </script>
 
 <template>

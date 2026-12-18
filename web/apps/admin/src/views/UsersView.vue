@@ -65,12 +65,31 @@ function reset() {
   load(1);
 }
 
-async function changeStatus(user, status) {
+async function changeRole(user, role) {
+  if (statusBusyId.value) return;
+  const before = user.role || "USER";
+  if (before === role) return;
   statusBusyId.value = user.id;
-  const before = user.status;
+  user.role = role;
+  try {
+    await adminApi.setRole(user.id, role);
+    toast.success("角色已更新，对方需要重新登录后生效");
+  } catch (e) {
+    user.role = before;
+    toast.error(e.message || "角色更新失败");
+  } finally {
+    statusBusyId.value = null;
+  }
+}
+
+async function changeStatus(user, status) {
+  if (statusBusyId.value === user.id) return;
+  const before = user.status || "NORMAL";
+  if (before === status) return;
+  user.status = status;
+  statusBusyId.value = user.id;
   try {
     await adminApi.setUserStatus(user.id, status);
-    user.status = status;
     toast.success(`已改为「${USER_STATUS_LABEL[status]}」`);
   } catch (e) {
     user.status = before;
@@ -121,7 +140,7 @@ onMounted(() => load(1));
       <div>
         <span class="eyebrow">用户管理</span>
         <h1>用户与信用</h1>
-        <p class="desc">按昵称、学院与信用区间筛选。调分只追加流水，不能直接改分。</p>
+        <p class="desc">这里只列出普通用户，管理员账号不会出现。禁止报名会拦住新的报名，禁止发布会拦住发起活动，全部限制会让对方退出登录并且不能再登入。调分只追加流水，不能直接改分。</p>
       </div>
       <span class="badge">{{ total }} 位用户</span>
     </header>
@@ -164,6 +183,7 @@ onMounted(() => load(1));
               <th>校区</th>
               <th>信用</th>
               <th>状态</th>
+              <th>角色</th>
               <th>加入时间</th>
               <th>操作</th>
             </tr>
@@ -191,6 +211,19 @@ onMounted(() => load(1));
                   <option v-for="status in STATUS_OPTIONS" :key="status" :value="status">
                     {{ USER_STATUS_LABEL[status] }}
                   </option>
+                </select>
+              </td>
+              <td>
+                <select
+                  class="select select-sm"
+                  :value="user.role || 'USER'"
+                  :disabled="statusBusyId === user.id"
+                  @change="changeRole(user, $event.target.value)"
+                >
+                  <option value="USER">普通用户</option>
+                  <option value="CLUB">社团账号</option>
+                  <option value="REVIEWER">审核员</option>
+                  <option value="SUPER">超级管理员</option>
                 </select>
               </td>
               <td class="mono-nums small">{{ formatDateTime(user.createTime) }}</td>

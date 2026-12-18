@@ -7,6 +7,11 @@ export const TYPE_LABEL = {
   TRIP: "出行",
   CONTEST: "竞赛",
   FUN: "娱乐",
+  LECTURE: "讲座",
+  CLUB: "社团",
+  GAME: "游戏",
+  MUSIC: "音乐",
+  VOLUNTEER: "志愿",
   OTHER: "其他"
 };
 
@@ -18,6 +23,11 @@ export const TYPE_GRADIENT = {
   TRIP: "linear-gradient(135deg, #fff2cc 0%, #ffe0c2 100%)",
   CONTEST: "linear-gradient(135deg, #e8e3ff 0%, #dbd5ff 100%)",
   FUN: "linear-gradient(135deg, #ffe1ef 0%, #ffd4e5 100%)",
+  LECTURE: "linear-gradient(135deg, #e7f0ff 0%, #d9e4ff 100%)",
+  CLUB: "linear-gradient(135deg, #e5f6ef 0%, #d4efe4 100%)",
+  GAME: "linear-gradient(135deg, #ece7ff 0%, #ddd6ff 100%)",
+  MUSIC: "linear-gradient(135deg, #fff0e0 0%, #ffe0cc 100%)",
+  VOLUNTEER: "linear-gradient(135deg, #e7f7d8 0%, #d5efc4 100%)",
   OTHER: "linear-gradient(135deg, #eef0f2 0%, #e2e5e8 100%)"
 };
 
@@ -131,6 +141,7 @@ export function reasonTypeLabel(reasonType) {
 }
 
 export function reportStatusLabel(status) {
+  if (status === "HANDLED") return "已处理";
   return REPORT_STATUS[status] || status || "待处理";
 }
 

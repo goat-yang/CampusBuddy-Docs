@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import ErrorBlock from "@shared/components/ErrorBlock.vue";
 import LoadingBlock from "@shared/components/LoadingBlock.vue";
 import { userApi } from "@shared/api/endpoints.js";
-import { TAG_LIBRARY } from "@shared/utils/tags.js";
+import { groupTags } from "@shared/utils/tags.js";
 import { useToastStore } from "@shared/stores/toast.js";
 
 const toast = useToastStore();
@@ -13,14 +13,7 @@ const error = ref("");
 const saving = ref(false);
 const selected = ref([]);
 
-const groups = computed(() => {
-  const map = new Map();
-  TAG_LIBRARY.forEach((tag) => {
-    if (!map.has(tag.category)) map.set(tag.category, []);
-    map.get(tag.category).push(tag);
-  });
-  return Array.from(map.entries()).map(([name, tags]) => ({ name, tags }));
-});
+const groups = computed(() => groupTags());
 
 const valid = computed(() => selected.value.length >= 3 && selected.value.length <= 10);
 
@@ -75,7 +68,7 @@ onMounted(load);
       <h2>兴趣标签</h2>
       <span class="muted small">已选 {{ selected.length }} / 10，至少 3 个</span>
     </div>
-    <p class="desc">标签会影响推荐理由的展示，不改变报名与成团规则。</p>
+    <p class="desc">这里选的标签会参与活动推荐。发布活动时临时写的自定义标签不会出现在这个列表里，也不会按它来推荐。</p>
 
     <LoadingBlock v-if="loading" variant="list" :rows="3" />
     <ErrorBlock v-else-if="error" :message="error" @retry="load" />
