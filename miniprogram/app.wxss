@@ -1,0 +1,118 @@
+page {
+  background: #f5f7fa;
+  color: #1f2937;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+.page {
+  padding: 24rpx 24rpx 40rpx;
+}
+
+.card {
+  background: #ffffff;
+  border: 1rpx solid #e8ecf2;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #16233a;
+}
+
+.sub {
+  font-size: 24rpx;
+  color: #6b7688;
+}
+
+.muted {
+  color: #8a94a6;
+}
+
+.primary {
+  color: #185fa5;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28rpx 0 16rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.chip {
+  display: inline-block;
+  padding: 8rpx 20rpx;
+  border: 1rpx solid #d8dee8;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #4b5565;
+  background: #ffffff;
+}
+
+.chip-on {
+  border-color: #185fa5;
+  color: #185fa5;
+  background: #e6f1fb;
+}
+
+.btn-primary {
+  background: #185fa5;
+  color: #ffffff;
+  border-radius: 14rpx;
+  padding: 20rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+}
+
+.btn-outline {
+  background: #ffffff;
+  color: #185fa5;
+  border: 1rpx solid #185fa5;
+  border-radius: 14rpx;
+  padding: 20rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+}
+
+.field {
+  background: #ffffff;
+  border: 1rpx solid #d8dee8;
+  border-radius: 14rpx;
+  padding: 18rpx 20rpx;
+  font-size: 27rpx;
+  margin-bottom: 16rpx;
+}
+
+.field-label {
+  font-size: 25rpx;
+  color: #6b7688;
+  margin: 8rpx 0 10rpx;
+}
+
+.divider {
+  height: 1rpx;
+  background: #e8ecf2;
+  margin: 20rpx 0;
+}
+
+.demo-note {
+  font-size: 23rpx;
+  color: #8a94a6;
+  line-height: 1.6;
+}

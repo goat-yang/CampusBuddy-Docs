@@ -23,7 +23,9 @@ final class Views {
       String major,
       String campus,
       String bio,
-      String emailMasked) {}
+      String emailMasked,
+      String status,
+      String deleteRequestTime) {}
 
   record ReviewSummary(double avgScore, int count) {}
 
@@ -63,6 +65,12 @@ final class Views {
         user.getMajor(),
         user.getCampus(),
         user.getBio(),
-        Masks.email(user.getSchoolEmail()));
+        Masks.email(user.getSchoolEmail()),
+        user.getAccountStatus() == null || user.getAccountStatus().isBlank()
+            ? "NORMAL"
+            : user.getAccountStatus(),
+        user.getDeleteRequestTime() == null
+            ? null
+            : com.shu.campusbuddy.activity.ActivityVocabulary.formatTime(user.getDeleteRequestTime()));
   }
 }

@@ -156,6 +156,31 @@ class NotificationApiTest {
   }
 
   @Test
+  void recoInviteBecomesAStationMessageForEachInvitee() throws Exception {
+    UserAccount host = support.user(100);
+    UserAccount bob = support.user(100);
+    long activityId = support.publish(host, "宝山夜跑", CreditTestSupport.at(5), CreditTestSupport.at(4), 8);
+    support.approve(admin, activityId);
+    mockMvc
+        .perform(
+            post("/api/v1/reco/invite")
+                .header("Authorization", support.bearer(host))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"activityId\":" + activityId + ",\"userIds\":[" + bob.getId() + "]}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.sent").value(1));
+
+    MvcResult inbox = support.fetch(bob, "/api/v1/notifications");
+    assertEquals(1L, CreditTestSupport.number(inbox, "$.data.total"));
+    assertEquals(1L, CreditTestSupport.number(inbox, "$.data.unreadCount"));
+    assertEquals("ACTIVITY_INVITE", CreditTestSupport.text(inbox, "$.data.list[0].type"));
+    assertEquals("收到活动邀请", CreditTestSupport.text(inbox, "$.data.list[0].title"));
+    assertEquals(activityId, CreditTestSupport.number(inbox, "$.data.list[0].bizId"));
+    assertEquals(0, support.messageCount(host.getId()));
+  }
+
+  @Test
   void subscribeStoresTemplateIdsAndRejectsNullEntries() throws Exception {
     UserAccount bob = support.user(100);
     mockMvc

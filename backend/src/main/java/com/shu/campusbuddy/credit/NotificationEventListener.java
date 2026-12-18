@@ -6,6 +6,7 @@ import com.shu.campusbuddy.activity.ActivityRepository;
 import com.shu.campusbuddy.activity.ActivityVocabulary;
 import com.shu.campusbuddy.activity.Signup;
 import com.shu.campusbuddy.activity.SignupRepository;
+import com.shu.campusbuddy.reco.RecoEvents;
 import java.util.HashSet;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -112,6 +113,36 @@ public class NotificationEventListener {
       }
     } catch (RuntimeException ignored) {
       log.warn("stage=notify.offline status=FAILED");
+    }
+  }
+
+  /** Turns module C's deduplicated invite list into one station message per invited user. */
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onInvited(RecoEvents.Invited event) {
+    try {
+      if (event.userIds() == null) {
+        return;
+      }
+      Activity activity = activities.findByIdAndDeletedFalse(event.activityId()).orElse(null);
+      if (activity == null) {
+        return;
+      }
+      Set<Long> notified = new HashSet<>();
+      for (Long userId : event.userIds()) {
+        if (userId == null
+            || userId.equals(event.fromUserId())
+            || !notified.add(userId)) {
+          continue;
+        }
+        notifications.create(
+            userId,
+            "ACTIVITY_INVITE",
+            "收到活动邀请",
+            "「" + activity.getTitle() + "」的发起人邀请你参加这个活动，快来看看吧。",
+            activity.getId());
+      }
+    } catch (RuntimeException ignored) {
+      log.warn("stage=notify.invite status=FAILED");
     }
   }
 }

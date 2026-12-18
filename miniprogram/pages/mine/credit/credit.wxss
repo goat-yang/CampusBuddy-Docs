@@ -1,0 +1,16 @@
+.score {
+  font-size: 52rpx;
+  font-weight: 500;
+  color: #0c447c;
+  line-height: 1.4;
+}
+
+.change {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #185fa5;
+}
+
+.mt {
+  margin-top: 6rpx;
+}

@@ -20,7 +20,8 @@ public final class CreditViews {
       int afterScore,
       String reason,
       String bizType,
-      String createTime) {}
+      String createTime,
+      boolean appealed) {}
 
   /** OpenAPI CreditRule data. */
   public record CreditRule(
@@ -62,7 +63,11 @@ public final class CreditViews {
       String reasonType,
       String status,
       String result,
-      String createTime) {}
+      String createTime,
+      String dueTime,
+      boolean overdue,
+      boolean claimed,
+      Long handleMinutes) {}
 
   /** OpenAPI Me: module A exposes the same shape for GET /users/me. */
   public record Me(
@@ -79,19 +84,59 @@ public final class CreditViews {
       String bio,
       String emailMasked) {}
 
-  /** OpenAPI AdminLog. */
+  /** OpenAPI AdminLog. adminName and targetText are the readable labels for the stored ids. */
   public record AdminLog(
-      long adminId, String module, String action, String target, String ip, String createTime) {}
+      long adminId,
+      String module,
+      String action,
+      String target,
+      String ip,
+      String createTime,
+      String adminName,
+      String targetText) {}
 
   /** OpenAPI StatsOverview data. */
   public record Overview(
-      long users, long dau, long todayActivities, long todayEnrolls, double groupRate, double recoCvr) {}
+      long users,
+      long dau,
+      long todayActivities,
+      long todayEnrolls,
+      double groupRate,
+      double recoCvr,
+      long last7Activities,
+      long last30Activities,
+      long last7Enrolls,
+      long last30Enrolls,
+      long recoExpose,
+      long recoClick,
+      long detailViews) {}
 
   /** OpenAPI StatsType item. */
   public record TypeStat(String type, long publishCount, long enrollCount, double groupRate) {}
 
   /** OpenAPI CreditDist data. Component names are the four contract bucket names. */
   public record CreditDistribution(long EXCELLENT, long GOOD, long NORMAL, long RESTRICTED) {}
+
+  /**
+   * Admin user row. Same public fields as Me, plus the account status the admin can change.
+   * Me itself stays free of ban state so a member's own profile does not grow an admin field.
+   */
+  public record AdminUser(
+      long id,
+      String nickname,
+      String avatar,
+      int creditScore,
+      String creditLevel,
+      String college,
+      String campusIdMasked,
+      String grade,
+      String major,
+      String campus,
+      String bio,
+      String emailMasked,
+      String status,
+      String role,
+      String createTime) {}
 
   /** Used by the audit response, same shape as module B's status change. */
   public record StatusChange(long id, String status) {}
@@ -120,6 +165,29 @@ public final class CreditViews {
         user.getCampus(),
         user.getBio(),
         Masks.email(user.getSchoolEmail()));
+  }
+
+  static AdminUser adminUser(UserAccount user) {
+    Me row = me(user);
+    String status = user.getAccountStatus() == null || user.getAccountStatus().isBlank()
+        ? "NORMAL"
+        : user.getAccountStatus();
+    return new AdminUser(
+        row.id(),
+        row.nickname(),
+        row.avatar(),
+        row.creditScore(),
+        row.creditLevel(),
+        row.college(),
+        row.campusIdMasked(),
+        row.grade(),
+        row.major(),
+        row.campus(),
+        row.bio(),
+        row.emailMasked(),
+        status,
+        user.getRole() == null ? "USER" : user.getRole(),
+        time(user.getCreateTime()));
   }
 
   static String time(LocalDateTime value) {

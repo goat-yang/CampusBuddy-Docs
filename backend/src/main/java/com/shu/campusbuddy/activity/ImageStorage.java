@@ -20,7 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Component
 public class ImageStorage {
 
-  private static final long MAX_BYTES = 2L * 1024 * 1024;
+  private static final long MAX_BYTES = 8L * 1024 * 1024;
   private static final Set<String> ALLOWED = Set.of("jpg", "jpeg", "png");
 
   private final Path root;
@@ -38,7 +38,7 @@ public class ImageStorage {
       throw ApiException.bad("file", "缺少 file");
     }
     if (file.getSize() > MAX_BYTES) {
-      throw ApiException.bad("file", "图片不能超过 2MB");
+      throw ApiException.bad("file", "图片不能超过 8MB");
     }
     String extension = extension(file.getOriginalFilename(), file.getContentType());
     String name = UUID.randomUUID().toString().replace("-", "") + "." + extension;

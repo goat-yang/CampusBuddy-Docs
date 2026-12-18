@@ -1508,7 +1508,7 @@ components:
       properties:
         code:
           type: integer
-          enum: [40001, 40100, 40300, 40400, 40901, 40902, 40903, 40904, 40905, 42900, 50000]
+          enum: [40001, 40100, 40300, 40301, 40400, 40901, 40902, 40903, 40904, 40905, 42900, 50000]
         message:
           type: string
         data:
@@ -1724,7 +1724,7 @@ components:
         - $ref: "#/components/schemas/UserBrief"
         - type: object
           additionalProperties: false
-          required: [campusIdMasked, grade, major, campus, bio, emailMasked]
+          required: [campusIdMasked, grade, major, campus, bio, emailMasked, status]
           properties:
             campusIdMasked:
               type: string
@@ -1744,6 +1744,9 @@ components:
             emailMasked:
               type: string
               example: "2412****@shu.edu.cn"
+            status:
+              type: string
+              enum: [NORMAL, BANNED_PUBLISH, BANNED_ENROLL, BANNED_ALL]
     UpdateMeRequest:
       type: object
       additionalProperties: false
@@ -2603,6 +2606,15 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Report"
+    AdminUser:
+      allOf:
+        - $ref: "#/components/schemas/Me"
+        - type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [NORMAL, BANNED_PUBLISH, BANNED_ENROLL, BANNED_ALL]
     AdminUserPageEnvelope:
       allOf:
         - $ref: "#/components/schemas/EnvelopeBase"
@@ -2618,7 +2630,7 @@ components:
                 list:
                   type: array
                   items:
-                    $ref: "#/components/schemas/Me"
+                    $ref: "#/components/schemas/AdminUser"
     AdminReportPageEnvelope:
       allOf:
         - $ref: "#/components/schemas/EnvelopeBase"

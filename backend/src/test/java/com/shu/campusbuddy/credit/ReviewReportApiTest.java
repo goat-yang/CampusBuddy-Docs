@@ -54,6 +54,7 @@ class ReviewReportApiTest {
     activityId = support.publish(host, "宝山夜跑", CreditTestSupport.at(5), CreditTestSupport.at(4), 8);
     support.approve(admin, activityId);
     support.enroll(bob, activityId);
+    support.markReviewable(activityId, bob.getId());
   }
 
   @Test
@@ -103,7 +104,7 @@ class ReviewReportApiTest {
                 .content("{\"activityId\":" + activityId + ",\"score\":5,\"content\":\"没参加也来评\",\"tags\":[]}"))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value(40300))
-        .andExpect(jsonPath("$.message", containsString("参加过")));
+        .andExpect(jsonPath("$.message", containsString("已确认完成")));
   }
 
   @Test
@@ -203,11 +204,21 @@ class ReviewReportApiTest {
         .andExpect(jsonPath("$.data.ok").value(true));
     assertEquals(1, support.adminLogCount("REPORT", "CONFIRM"));
     MvcResult mine = support.fetch(bob, "/api/v1/reports/" + reportId);
-    assertEquals("HANDLED", CreditTestSupport.text(mine, "$.data.status"));
+    assertEquals("CONFIRMED", CreditTestSupport.text(mine, "$.data.status"));
     assertEquals("已核实，活动已下架", CreditTestSupport.text(mine, "$.data.result"));
     mockMvc
-        .perform(get("/api/v1/admin/reports").header("Authorization", support.bearer(admin)))
-        .andExpect(jsonPath("$.data.list[0].status").value("HANDLED"));
+        .perform(get("/api/v1/admin/reports?status=CONFIRMED").header("Authorization", support.bearer(admin)))
+        .andExpect(jsonPath("$.data.total").value(1))
+        .andExpect(jsonPath("$.data.list[0].status").value("CONFIRMED"));
+    mockMvc
+        .perform(get("/api/v1/admin/reports?status=PENDING").header("Authorization", support.bearer(admin)))
+        .andExpect(jsonPath("$.data.total").value(0));
+    mockMvc
+        .perform(get("/api/v1/admin/reports?status=DENIED").header("Authorization", support.bearer(admin)))
+        .andExpect(jsonPath("$.data.total").value(0));
+    mockMvc
+        .perform(get("/api/v1/admin/reports?status=PROCESSING").header("Authorization", support.bearer(admin)))
+        .andExpect(jsonPath("$.data.total").value(0));
     mockMvc
         .perform(
             patch("/api/v1/admin/reports/" + reportId)
@@ -217,6 +228,49 @@ class ReviewReportApiTest {
                 .content("{\"action\":\"DENY\",\"result\":\"再处理一次\"}"))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value(40901));
+  }
+
+  @Test
+  void reportCreationReplaysTheFirstResultAndRejectsAChangedBody() throws Exception {
+    String key = UUID.randomUUID().toString();
+    String body =
+        "{\"targetType\":\"ACTIVITY\",\"targetId\":" + activityId
+            + ",\"reasonType\":\"FAKE\",\"content\":\"活动信息与描述不符\",\"evidenceUrls\":[]}";
+    MvcResult first =
+        mockMvc
+            .perform(
+                post("/api/v1/reports")
+                    .header("Authorization", support.bearer(bob))
+                    .header("Idempotency-Key", key)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body))
+            .andExpect(status().isOk())
+            .andReturn();
+    long reportId = CreditTestSupport.number(first, "$.data.id");
+    mockMvc
+        .perform(
+            post("/api/v1/reports")
+                .header("Authorization", support.bearer(bob))
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.id").value(reportId));
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "select count(*) from t_report where reporter_id = ?", Integer.class, bob.getId()));
+    mockMvc
+        .perform(
+            post("/api/v1/reports")
+                .header("Authorization", support.bearer(bob))
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"targetType\":\"ACTIVITY\",\"targetId\":" + activityId
+                        + ",\"reasonType\":\"FAKE\",\"content\":\"换一个举报理由\",\"evidenceUrls\":[]}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value(40905));
   }
 
   @Test

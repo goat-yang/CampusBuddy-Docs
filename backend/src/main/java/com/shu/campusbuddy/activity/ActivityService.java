@@ -42,6 +42,7 @@ public class ActivityService {
   private final HeatRanking heat;
   private final ObjectProvider<SensitiveGate> sensitive;
   private final ApplicationEventPublisher events;
+  private final BrowseHistory browseHistory;
 
   public ActivityService(
       ActivityRepository activities,
@@ -55,7 +56,8 @@ public class ActivityService {
       ActivityAssembler assembler,
       HeatRanking heat,
       ObjectProvider<SensitiveGate> sensitive,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      BrowseHistory browseHistory) {
     this.activities = activities;
     this.activityTags = activityTags;
     this.images = images;
@@ -68,6 +70,7 @@ public class ActivityService {
     this.heat = heat;
     this.sensitive = sensitive;
     this.events = events;
+    this.browseHistory = browseHistory;
   }
 
   /** Filters of GET /activities. Empty strings and negative numbers mean "not set". */
@@ -82,7 +85,8 @@ public class ActivityService {
       Integer minCredit,
       String sort,
       int pageNum,
-      int pageSize) {}
+      int pageSize,
+      Boolean onlyOpen) {}
 
   @Transactional
   public ActivityViews.Created create(long userId, ActivityRequests.Write request) {
@@ -94,7 +98,7 @@ public class ActivityService {
     if (!ActivityVocabulary.DRAFT.equals(requested)) {
       long published =
           activities.countPublishedBetween(userId, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
-      policy.checkDailyPublish(published);
+      policy.checkDailyPublish(published, "CLUB".equals(user.getRole()));
     }
     Activity activity = new Activity();
     activity.setPublisherId(userId);
@@ -134,9 +138,12 @@ public class ActivityService {
       replaceImages(activity.getId(), request.imageUrls);
     } else {
       // Signed-up or grouped activities only allow the free-text additions (FR-M2-06).
-      gate("description", request.description);
-      activity.setDescription(requiredText(request.description, "description", 2000));
-      activity.setPlaceNote(optionalText(request.placeNote, "placeNote", 80));
+      String description = requiredText(request.description, "description", 2000);
+      String placeNote = optionalText(request.placeNote, "placeNote", 80);
+      gate("description", description);
+      gate("placeNote", placeNote);
+      activity.setDescription(description);
+      activity.setPlaceNote(placeNote);
     }
     return assembler.detail(activities.save(activity), userId);
   }
@@ -170,7 +177,44 @@ public class ActivityService {
       // Offlined, rejected, draft and pending activities must not leak (FR-M2-07, FR-M1-07).
       throw ApiException.notFound();
     }
-    return assembler.detail(activity, viewerId);
+    if (viewerId > 0 && ActivityVocabulary.isPublic(activity.getStatus())) {
+      try {
+        browseHistory.record(viewerId, activityId);
+      } catch (RuntimeException ignored) {
+        // 足迹写失败不能挡住详情。
+      }
+    }
+    return assembler.detail(activity, viewerId > 0 ? viewerId : null);
+  }
+
+  @Transactional
+  public boolean requestPin(long userId, long activityId) {
+    UserAccount user = requireUser(userId);
+    if (!"CLUB".equals(user.getRole())) {
+      throw ApiException.forbidden("只有社团账号可以申请置顶", "role");
+    }
+    Activity activity = activities.findByIdAndDeletedFalse(activityId).orElseThrow(ApiException::notFound);
+    if (!Objects.equals(activity.getPublisherId(), userId)) {
+      throw ApiException.notFound();
+    }
+    activity.setPinRequested(true);
+    activities.save(activity);
+    return true;
+  }
+
+  @Transactional
+  public boolean deleteDraft(long userId, long activityId) {
+    Activity activity = activities.findByIdAndDeletedFalse(activityId).orElseThrow(ApiException::notFound);
+    if (!Objects.equals(activity.getPublisherId(), userId)) {
+      throw ApiException.notFound();
+    }
+    if (!ActivityVocabulary.DRAFT.equals(activity.getStatus())
+        && !ActivityVocabulary.REJECTED.equals(activity.getStatus())) {
+      throw ApiException.conflict(40901, "只有草稿或已驳回的活动可以删除", "status");
+    }
+    activity.setDeleted(true);
+    activities.save(activity);
+    return true;
   }
 
   public ActivityViews.Page list(ListQuery query, long viewerId) {
@@ -220,11 +264,12 @@ public class ActivityService {
     if (!ActivityVocabulary.SORTS.contains(sort)) {
       throw ApiException.bad("sort", "sort 不合法");
     }
+    boolean onlyOpen = Boolean.TRUE.equals(query.onlyOpen());
     long total =
         activities.countSearch(
             ActivityVocabulary.PUBLIC_STATUSES, now, type, campus, from, to, keyword, keywordLike, tag, minCredit);
     List<Activity> rows;
-    if ("time".equals(sort)) {
+    if ("time".equals(sort) && !onlyOpen) {
       rows = activities.search(
           ActivityVocabulary.PUBLIC_STATUSES,
           now,
@@ -253,6 +298,11 @@ public class ActivityService {
       Map<Long, ActivityViews.ActorBrief> actors =
           assembler.actors(all.stream().map(Activity::getPublisherId).toList());
       Map<Long, Integer> occupied = assembler.seatCounts(all.stream().map(Activity::getId).toList());
+      if (onlyOpen) {
+        all = new ArrayList<>(all);
+        all.removeIf(activity -> activity.getMaxNum() - occupied.getOrDefault(activity.getId(), 1) <= 0);
+        total = all.size();
+      }
       sortRows(all, sort, actors, occupied, viewerId);
       int fromIndex = Math.min(all.size(), Math.max(0, (query.pageNum() - 1) * query.pageSize()));
       int toIndex = Math.min(all.size(), fromIndex + query.pageSize());
@@ -391,8 +441,14 @@ public class ActivityService {
   }
 
   private String resolveCampus(String requested, long viewerId) {
+    if (requested != null && "ALL".equalsIgnoreCase(requested.trim())) {
+      return "";
+    }
     if (requested != null && !requested.isBlank()) {
       return ActivityVocabulary.campus("campus", requested);
+    }
+    if (viewerId <= 0) {
+      return "";
     }
     // FR-M3-04: with no campus filter the caller's home campus applies, so the default list
     // does not mix campuses (FR-M2-03). Users without a home campus see every campus.
@@ -410,10 +466,16 @@ public class ActivityService {
     gate("title", title);
     activity.setTitle(title);
     activity.setType(ActivityVocabulary.type("type", request.type));
-    activity.setDescription(requiredText(request.description, "description", 2000));
+    String description = requiredText(request.description, "description", 2000);
+    String place = requiredText(request.place, "place", 40);
+    String placeNote = optionalText(request.placeNote, "placeNote", 80);
+    gate("description", description);
+    gate("place", place);
+    gate("placeNote", placeNote);
+    activity.setDescription(description);
     activity.setCampus(ActivityVocabulary.campus("campus", request.campus));
-    activity.setPlace(requiredText(request.place, "place", 40));
-    activity.setPlaceNote(optionalText(request.placeNote, "placeNote", 80));
+    activity.setPlace(place);
+    activity.setPlaceNote(placeNote);
     LocalDateTime start = ActivityVocabulary.parseTime("startTime", request.startTime);
     LocalDateTime end = ActivityVocabulary.parseTime("endTime", request.endTime);
     LocalDateTime deadline = ActivityVocabulary.parseTime("enrollDeadline", request.enrollDeadline);
@@ -443,6 +505,9 @@ public class ActivityService {
     activity.setMinNum(min);
     activity.setMaxNum(max);
     activity.setNeedConfirm(Boolean.TRUE.equals(request.needConfirm));
+    if (request.allowWaitlist != null) {
+      activity.setAllowWaitlist(request.allowWaitlist);
+    }
     List<String> urls = request.imageUrls == null ? List.of() : request.imageUrls;
     if (urls.size() > IMAGE_LIMIT) {
       throw ApiException.bad("imageUrls", "最多 3 张封面");

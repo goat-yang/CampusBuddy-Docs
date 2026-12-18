@@ -116,8 +116,13 @@ class RecoCards {
     if (activityIds.isEmpty()) {
       return out;
     }
+    for (Long id : activityIds) {
+      if (id != null) {
+        out.put(id, 1);
+      }
+    }
     for (Object[] row : signups.countSeatsGrouped(activityIds, ActivityVocabulary.OCCUPYING)) {
-      out.put((Long) row[0], ((Number) row[1]).intValue());
+      out.put((Long) row[0], ActivityVocabulary.withPublisher(((Number) row[1]).intValue()));
     }
     return out;
   }

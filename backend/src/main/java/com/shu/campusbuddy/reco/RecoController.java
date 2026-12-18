@@ -96,8 +96,8 @@ public class RecoController {
   public ResponseEntity<ApiResponse> event(@RequestBody JsonNode body) {
     Payloads.check(body, EVENT_FIELDS, EVENT_FIELDS, EVENT_FIELDS);
     RecoRequests.Event request = bind(body, RecoRequests.Event.class);
-    CurrentUser user = AuthContext.require();
-    reco.record(user.id(), request);
+    CurrentUser user = AuthContext.find().orElse(null);
+    reco.record(user == null ? 0L : user.id(), request);
     return noStore(ApiResponse.ok(new RecoViews.Ok(true)));
   }
 

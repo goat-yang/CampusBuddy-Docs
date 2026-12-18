@@ -12,6 +12,7 @@ import com.shu.campusbuddy.common.Payloads;
 import java.util.Set;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,6 +45,7 @@ public class ActivityController {
           "maxNum",
           "imageUrls",
           "needConfirm",
+          "allowWaitlist",
           "status");
   private static final Set<String> WRITE_REQUIRED =
       Set.of(
@@ -62,11 +64,14 @@ public class ActivityController {
   private static final Set<String> OFFLINE_FIELDS = Set.of("reason");
 
   private final ActivityService activities;
+  private final EnrollService enrollments;
   private final IdempotencyService idempotency;
   private final ObjectMapper mapper;
 
-  public ActivityController(ActivityService activities, IdempotencyService idempotency, ObjectMapper mapper) {
+  public ActivityController(
+      ActivityService activities, EnrollService enrollments, IdempotencyService idempotency, ObjectMapper mapper) {
     this.activities = activities;
+    this.enrollments = enrollments;
     this.idempotency = idempotency;
     this.mapper = mapper;
   }
@@ -83,7 +88,39 @@ public class ActivityController {
             user.id(), key, "/api/v1/activities", body, () -> ApiResponse.ok(activities.create(user.id(), request))));
   }
 
+  @PostMapping("/batch")
+  @RequireCampusBound
+  public ResponseEntity<JsonNode> batch(
+      @RequestHeader("Idempotency-Key") String key, @RequestBody JsonNode body) {
+    if (body.get("items") == null || !body.get("items").isArray() || body.get("items").isEmpty()) {
+      throw ApiException.bad("items", "items 不能为空");
+    }
+    if (body.get("items").size() > 5) {
+      throw ApiException.bad("items", "一次最多提交 5 场");
+    }
+    CurrentUser user = AuthContext.require();
+    if (!"CLUB".equals(user.role())) {
+      throw ApiException.forbidden("只有社团账号可以批量发布", "role");
+    }
+    return noStore(
+        idempotency.execute(
+            user.id(),
+            key,
+            "/api/v1/activities/batch",
+            body,
+            () -> {
+              java.util.List<Long> ids = new java.util.ArrayList<>();
+              for (JsonNode item : body.get("items")) {
+                Payloads.check(item, WRITE_REQUIRED, WRITE_FIELDS, WRITE_REQUIRED);
+                ActivityRequests.Write request = bind(item, ActivityRequests.Write.class);
+                ids.add(activities.create(user.id(), request).id());
+              }
+              return ApiResponse.ok(java.util.Map.of("ids", ids));
+            }));
+  }
+
   @PutMapping("/{id}")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> update(
       @PathVariable String id,
       @RequestHeader("Idempotency-Key") String key,
@@ -102,6 +139,7 @@ public class ActivityController {
   }
 
   @PatchMapping("/{id}/offline")
+  @RequireCampusBound
   public ResponseEntity<JsonNode> offline(
       @PathVariable String id,
       @RequestHeader("Idempotency-Key") String key,
@@ -131,9 +169,11 @@ public class ActivityController {
       @RequestParam(required = false) String startTo,
       @RequestParam(required = false) Integer minCredit,
       @RequestParam(required = false) String sort,
+      @RequestParam(required = false) String onlyOpen,
       @RequestParam(required = false) String pageNum,
       @RequestParam(required = false) String pageSize) {
-    CurrentUser user = AuthContext.require();
+    CurrentUser user = AuthContext.find().orElse(null);
+    boolean openOnly = "true".equalsIgnoreCase(onlyOpen) || "1".equals(onlyOpen);
     ActivityService.ListQuery query =
         new ActivityService.ListQuery(
             type,
@@ -146,20 +186,71 @@ public class ActivityController {
             minCredit,
             sort,
             HttpParams.pageNum(pageNum),
-            HttpParams.pageSize(pageSize));
-    return noStore(ApiResponse.ok(activities.list(query, user.id())));
+            HttpParams.pageSize(pageSize),
+            openOnly);
+    return noStore(ApiResponse.ok(activities.list(query, user == null ? 0L : user.id())));
   }
 
   @GetMapping("/hot")
   public ResponseEntity<ApiResponse> hot(@RequestParam(required = false) String pageSize) {
-    AuthContext.require();
     return noStore(ApiResponse.ok(activities.hot(HttpParams.pageSize(pageSize))));
   }
 
   @GetMapping("/{id}")
   public ResponseEntity<ApiResponse> detail(@PathVariable String id) {
+    CurrentUser user = AuthContext.find().orElse(null);
+    return noStore(
+        ApiResponse.ok(
+            activities.detail(
+                user == null ? 0L : user.id(), user == null ? null : user.role(), HttpParams.id("id", id))));
+  }
+
+  @PostMapping("/{id}/pin-request")
+  public ResponseEntity<JsonNode> pin(
+      @PathVariable String id, @RequestHeader("Idempotency-Key") String key) {
+    long activityId = HttpParams.id("id", id);
     CurrentUser user = AuthContext.require();
-    return noStore(ApiResponse.ok(activities.detail(user.id(), user.role(), HttpParams.id("id", id))));
+    return noStore(
+        idempotency.execute(
+            user.id(),
+            key,
+            "/api/v1/activities/" + activityId + "/pin-request",
+            mapper.createObjectNode(),
+            () -> {
+              activities.requestPin(user.id(), activityId);
+              return ApiResponse.ok(java.util.Map.of("ok", true));
+            }));
+  }
+
+  @GetMapping("/{id}/roster")
+  public ResponseEntity<ApiResponse> roster(@PathVariable String id) {
+    CurrentUser user = AuthContext.require();
+    ActivityViews.Page page =
+        enrollments.listEnrollments(user.id(), user.role(), HttpParams.id("id", id), 1, 500);
+    StringBuilder csv = new StringBuilder("nickname,status,signupTime\n");
+    for (Object item : page.list()) {
+      ActivityViews.Enrollment row = (ActivityViews.Enrollment) item;
+      String name = row.user() == null || row.user().nickname() == null ? "" : row.user().nickname().replace("\"", "");
+      csv.append('"').append(name).append('"').append(',').append(row.status()).append(',').append(row.signupTime()).append('\n');
+    }
+    return noStore(ApiResponse.ok(java.util.Map.of("csv", csv.toString())));
+  }
+
+  @DeleteMapping("/{id}")
+  public ResponseEntity<JsonNode> deleteDraft(
+      @PathVariable String id, @RequestHeader("Idempotency-Key") String key) {
+    long activityId = HttpParams.id("id", id);
+    CurrentUser user = AuthContext.require();
+    return noStore(
+        idempotency.execute(
+            user.id(),
+            key,
+            "/api/v1/activities/" + activityId,
+            mapper.createObjectNode(),
+            () -> {
+              activities.deleteDraft(user.id(), activityId);
+              return ApiResponse.ok(java.util.Map.of("ok", true));
+            }));
   }
 
   private <T> T bind(JsonNode body, Class<T> type) {

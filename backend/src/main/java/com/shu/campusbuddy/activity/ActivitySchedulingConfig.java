@@ -20,9 +20,14 @@ class ActivitySchedulingConfig {
   private static final Logger log = LoggerFactory.getLogger(ActivitySchedulingConfig.class);
 
   private final ActivityLifecycle lifecycle;
+  private final ActivityReminders reminders;
+  private final com.shu.campusbuddy.auth.UserService users;
 
-  ActivitySchedulingConfig(ActivityLifecycle lifecycle) {
+  ActivitySchedulingConfig(
+      ActivityLifecycle lifecycle, ActivityReminders reminders, com.shu.campusbuddy.auth.UserService users) {
     this.lifecycle = lifecycle;
+    this.reminders = reminders;
+    this.users = users;
   }
 
   @Scheduled(fixedDelayString = "${campusbuddy.activity.schedule-ms:60000}", initialDelayString = "30000")
@@ -37,6 +42,11 @@ class ActivitySchedulingConfig {
           report.finished(),
           report.offlined(),
           Duration.ofNanos(System.nanoTime() - started).toMillis());
+      int reminded = reminders.remind();
+      int purged = users.purgeExpiredDeletions();
+      if (reminded > 0 || purged > 0) {
+        log.info("lifecycle extras reminded={} purged={}", reminded, purged);
+      }
     } catch (RuntimeException ex) {
       log.warn("lifecycle tick failed {}", ex.getClass().getName());
     }

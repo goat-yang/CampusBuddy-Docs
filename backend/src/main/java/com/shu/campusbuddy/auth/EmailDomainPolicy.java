@@ -1,17 +1,8 @@
 package com.shu.campusbuddy.auth;
 
 import java.util.Locale;
-import java.util.Set;
 
 public final class EmailDomainPolicy {
-
-  static final Set<String> DOMAINS =
-      Set.of(
-          "shu.edu.cn",
-          "staff.shu.edu.cn",
-          "mail.shu.edu.cn",
-          "oa.shu.edu.cn",
-          "department.shu.edu.cn");
 
   private EmailDomainPolicy() {}
 
@@ -19,12 +10,17 @@ public final class EmailDomainPolicy {
     if (email == null) {
       return false;
     }
-    int at = email.lastIndexOf('@');
-    if (at <= 0 || at == email.length() - 1) {
+    String value = email.trim();
+    if (value.chars().anyMatch(Character::isWhitespace)) {
       return false;
     }
-    String domain = email.substring(at + 1).toLowerCase(Locale.ROOT);
-    return DOMAINS.contains(domain);
+    int at = value.indexOf('@');
+    if (at <= 0 || at != value.lastIndexOf('@') || at >= value.length() - 1) {
+      return false;
+    }
+    String domain = value.substring(at + 1);
+    int dot = domain.lastIndexOf('.');
+    return dot > 0 && dot < domain.length() - 1 && !domain.contains("..");
   }
 
   public static String normalize(String email) {

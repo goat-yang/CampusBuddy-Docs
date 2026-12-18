@@ -15,4 +15,6 @@ public interface UserMessageRepository extends JpaRepository<UserMessage, Long> 
   long countByUserIdAndDeletedFalse(Long userId);
 
   long countByUserIdAndReadFlagFalseAndDeletedFalse(Long userId);
+
+  boolean existsByUserIdAndMsgTypeAndBizId(Long userId, String msgType, Long bizId);
 }

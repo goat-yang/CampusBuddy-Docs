@@ -81,6 +81,29 @@ class ActivityApiTest {
   }
 
   @Test
+  void editingAndOfflineNeedABoundCampusId() throws Exception {
+    long id = publish(alice, ActivityTestSupport.body("今晚跑步", ActivityTestSupport.at(5), ActivityTestSupport.at(4), 3, 8));
+    UserAccount guest = support.unboundUser();
+    String body = ActivityTestSupport.body("改标题", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 3, 8);
+    mockMvc.perform(put("/api/v1/activities/" + id)
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(patch("/api/v1/activities/" + id + "/offline")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reason\":\"不去了\"}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+  }
+
+  @Test
   void publishingRejectsBadInput() throws Exception {
     String start = ActivityTestSupport.at(5);
     String deadline = ActivityTestSupport.at(4);
@@ -157,7 +180,7 @@ class ActivityApiTest {
         .andExpect(jsonPath("$.data.list[0].title").value("宝山夜跑"))
         .andExpect(jsonPath("$.data.list[0].status").value("SIGNUP"))
         .andExpect(jsonPath("$.data.list[0].reason").doesNotExist())
-        .andExpect(jsonPath("$.data.list[0].remainCount").value(8))
+        .andExpect(jsonPath("$.data.list[0].remainCount").value(7))
         .andExpect(jsonPath("$.data.list[0].tags[0]").value("跑步"))
         .andExpect(jsonPath("$.data.list[0].publisher.nickname").value(alice.getNickname()));
     mockMvc.perform(
@@ -320,7 +343,8 @@ class ActivityApiTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(ActivityTestSupport.body("活动四", ActivityTestSupport.at(10), ActivityTestSupport.at(9), 3, 8)))
         .andExpect(status().isTooManyRequests())
-        .andExpect(jsonPath("$.code").value(42900));
+        .andExpect(jsonPath("$.code").value(42900))
+        .andExpect(jsonPath("$.message", containsString("今天最多发布")));
     // A low credit score blocks publishing outright.
     UserAccount poor = support.user(59);
     mockMvc.perform(post("/api/v1/activities")
@@ -329,7 +353,7 @@ class ActivityApiTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(ActivityTestSupport.body("低分活动", ActivityTestSupport.at(6), ActivityTestSupport.at(5), 2, 4)))
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value(40300));
+        .andExpect(jsonPath("$.code").value(40301));
   }
 
   @Test

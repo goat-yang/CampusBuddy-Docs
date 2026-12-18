@@ -74,9 +74,9 @@ class EnrollApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value(0))
         .andExpect(jsonPath("$.data.status").value("APPROVED"))
-        .andExpect(jsonPath("$.data.remainCount").value(7));
+        .andExpect(jsonPath("$.data.remainCount").value(6));
     mockMvc.perform(get("/api/v1/activities/" + id).header("Authorization", support.bearer(bob)))
-        .andExpect(jsonPath("$.data.enrollNum").value(1))
+        .andExpect(jsonPath("$.data.enrollNum").value(2))
         .andExpect(jsonPath("$.data.myEnrollmentStatus").value("APPROVED"));
   }
 
@@ -99,7 +99,6 @@ class EnrollApiTest {
     row.setAllowWaitlist(false);
     activities.save(row);
     enroll(support.user(100), id).andExpect(status().isOk());
-    enroll(support.user(100), id).andExpect(status().isOk());
     enroll(support.user(100), id)
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value(40903))
@@ -108,7 +107,7 @@ class EnrollApiTest {
 
   @Test
   void waitlistPromotesTheEarliestWaiterOnCancel() throws Exception {
-    long id = activity(2, 2, false);
+    long id = activity(2, 3, false);
     UserAccount bob = support.user(100);
     UserAccount carol = support.user(100);
     UserAccount dave = support.user(100);
@@ -151,7 +150,7 @@ class EnrollApiTest {
     MvcResult result = enroll(bob, id)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("APPLYING"))
-        .andExpect(jsonPath("$.data.remainCount").value(8))
+        .andExpect(jsonPath("$.data.remainCount").value(7))
         .andReturn();
     int enrollmentId = JsonPath.read(result.getResponse().getContentAsString(), "$.data.enrollmentId");
     // A stranger cannot see the roster.
@@ -172,7 +171,7 @@ class EnrollApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("APPROVED"));
     mockMvc.perform(get("/api/v1/activities/" + id).header("Authorization", support.bearer(host)))
-        .andExpect(jsonPath("$.data.remainCount").value(7));
+        .andExpect(jsonPath("$.data.remainCount").value(6));
   }
 
   @Test
@@ -256,7 +255,7 @@ class EnrollApiTest {
     UserAccount poor = support.user(39);
     enroll(poor, id)
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.code").value(40301))
         .andExpect(jsonPath("$.message", containsString("信用分")));
     assertEquals(0, signups.findByActivityIdOrderBySignupTimeAscIdAsc(id).size());
   }
@@ -272,9 +271,37 @@ class EnrollApiTest {
   }
 
   @Test
+  void cancelSignAndFinishNeedABoundCampusId() throws Exception {
+    long id = activity(3, 8, false);
+    UserAccount guest = support.unboundUser();
+    mockMvc.perform(delete("/api/v1/activities/" + id + "/enroll")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString()))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(post("/api/v1/activities/" + id + "/sign")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"123456\"}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+    mockMvc.perform(post("/api/v1/activities/" + id + "/finish")
+            .header("Authorization", support.bearer(guest))
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"records\":[]}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(40300))
+        .andExpect(jsonPath("$.message", containsString("绑定学号")));
+  }
+
+  @Test
   void oneSeatOneWinnerUnderConcurrency() throws Exception {
-    long id = activity(2, 3, false);
-    // Two of the three seats are already taken, so exactly one seat is left.
+    long id = activity(2, 4, false);
+    // The publisher holds one seat and two signups are in, so exactly one seat is left.
     enroll(support.user(100), id).andExpect(status().isOk());
     enroll(support.user(100), id).andExpect(status().isOk());
     int contenders = 20;

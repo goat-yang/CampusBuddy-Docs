@@ -1,0 +1,60 @@
+.ac-card {
+  background: #ffffff;
+  border: 1rpx solid #e8ecf2;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.ac-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ac-title {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #16233a;
+}
+
+.ac-status {
+  font-size: 22rpx;
+  color: #185fa5;
+  background: #e6f1fb;
+  border-radius: 999rpx;
+  padding: 4rpx 14rpx;
+}
+
+.ac-meta {
+  font-size: 24rpx;
+  color: #6b7688;
+  margin-top: 8rpx;
+}
+
+.ac-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14rpx;
+}
+
+.ac-num {
+  font-size: 25rpx;
+  color: #185fa5;
+}
+
+.ac-credit {
+  font-size: 22rpx;
+  color: #8a94a6;
+}
+
+.ac-reason {
+  display: inline-block;
+  font-size: 22rpx;
+  color: #185fa5;
+  background: #e6f1fb;
+  border-radius: 8rpx;
+  padding: 4rpx 12rpx;
+  margin-top: 14rpx;
+}

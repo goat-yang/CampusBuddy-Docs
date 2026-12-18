@@ -46,6 +46,8 @@ final class CreditTestSupport {
   static void clearAll(JdbcTemplate jdbc) {
     for (String table :
         List.of(
+            "t_credit_appeal",
+            "t_browse_log",
             "t_signup",
             "t_favorite",
             "t_activity_tag",
@@ -191,6 +193,17 @@ final class CreditTestSupport {
             .andExpect(status().isOk())
             .andReturn();
     return number(result, "$.data.enrollmentId");
+  }
+
+  /** 把活动标成已结束，并把该同学标成已确认完成，评价窗口从现在起仍在 7 日内。 */
+  void markReviewable(long activityId, long userId) {
+    jdbc.update(
+        "update t_activity set activity_status = 'FINISHED', end_time = current_timestamp where id = ?",
+        activityId);
+    jdbc.update(
+        "update t_signup set signup_status = 'DONE' where activity_id = ? and user_id = ?",
+        activityId,
+        userId);
   }
 
   void cancel(UserAccount user, long activityId) throws Exception {

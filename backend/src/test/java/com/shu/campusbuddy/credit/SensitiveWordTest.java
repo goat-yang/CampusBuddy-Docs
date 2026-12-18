@@ -94,6 +94,7 @@ class SensitiveWordTest {
         support.publish(host, "宝山夜跑", CreditTestSupport.at(5), CreditTestSupport.at(4), 8);
     support.approve(admin, activityId);
     support.enroll(bob, activityId);
+    support.markReviewable(activityId, bob.getId());
     mockMvc
         .perform(
             post("/api/v1/reviews")

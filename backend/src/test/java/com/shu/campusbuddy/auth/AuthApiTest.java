@@ -80,10 +80,10 @@ class AuthApiTest {
     String campus = nextCampus();
     mockMvc.perform(post("/api/v1/auth/otp/send")
             .contentType(MediaType.APPLICATION_JSON)
-            .content(otpBody(campus, "student@gmail.com")))
+            .content(otpBody(campus, "not-an-email")))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value(40001))
-        .andExpect(jsonPath("$.message", containsString("学校邮箱")));
+        .andExpect(jsonPath("$.message", containsString("邮箱格式")));
 
     mockMvc.perform(post("/api/v1/auth/otp/send")
             .contentType(MediaType.APPLICATION_JSON)
@@ -231,6 +231,7 @@ class AuthApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.campusIdMasked", startsWith(campus.substring(0, 4))))
         .andExpect(jsonPath("$.data.emailMasked", containsString("@shu.edu.cn")))
+        .andExpect(jsonPath("$.data.status").value("NORMAL"))
         .andExpect(jsonPath("$.data.campusId").doesNotExist())
         .andExpect(jsonPath("$.data.email").doesNotExist());
     mockMvc.perform(post("/api/v1/auth/refresh")

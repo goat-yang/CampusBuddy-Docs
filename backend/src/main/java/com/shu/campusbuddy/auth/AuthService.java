@@ -94,7 +94,7 @@ public class AuthService {
     }
     String email = EmailDomainPolicy.normalize(request.email);
     if (!EmailDomainPolicy.allowed(email)) {
-      throw ApiException.bad("email", "email 必须是学校邮箱域");
+      throw ApiException.bad("email", "邮箱格式不正确");
     }
     if (request.otp == null || !request.otp.matches("\\d{6}")) {
       throw ApiException.bad("otp", "验证码错误");
@@ -120,6 +120,9 @@ public class AuthService {
       }
     } else if (bearerUser != null && !bearerUser.getId().equals(campusUser.getId())) {
       attachWechat(campusUser, bearerUser);
+    }
+    if ("BANNED_ALL".equals(campusUser.getAccountStatus())) {
+      throw ApiException.forbidden("账号已封禁", "account");
     }
     if (campusUser.getSchoolEmail() != null && !campusUser.getSchoolEmail().equals(email)) {
       throw ApiException.bad("email", "邮箱与学号不匹配");

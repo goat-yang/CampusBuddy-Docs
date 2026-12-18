@@ -56,7 +56,9 @@ public final class ActivityViews {
       ActorBrief publisherProfile,
       String myEnrollmentStatus,
       int waitNum,
-      boolean needConfirm) {
+      boolean needConfirm,
+      boolean allowWaitlist,
+      boolean pinRequested) {
 
     public Card card() {
       return new Card(
