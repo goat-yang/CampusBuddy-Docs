@@ -54,12 +54,13 @@ function request(options) {
             const app = getApp();
             if (app && app.globalData) app.globalData.token = '';
           }
-          // reLaunch 清栈跳登录，避免 navigateTo 在多个 401 并发时把登录页层层压栈
-          // 1 秒内只跳一次：用时间戳而非 complete 回调，避免回调同步触发时开关过早重置
-          const now = Date.now();
-          if (now - lastLoginRedirectAt > 1000) {
-            lastLoginRedirectAt = now;
-            wx.reLaunch({ url: '/pages/login/login' });
+          // 浏览公开页时不要把「没登录」当成登录过期。
+          if (opts.redirectOn401 !== false) {
+            const now = Date.now();
+            if (now - lastLoginRedirectAt > 1000) {
+              lastLoginRedirectAt = now;
+              wx.reLaunch({ url: '/pages/login/login' });
+            }
           }
           reject(body);
           return;

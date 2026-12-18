@@ -1,12 +1,13 @@
 const request = require('../../../api/request.js');
 const labels = require('../../../api/labels.js');
+const config = require('../../../config.js');
 
 Page({
   data: {
     steps: ['类型', '时间地点', '人数', '描述标签', '提交'],
     current: 0,
-    typeValues: ['SPORT', 'STUDY', 'MEAL', 'CONTEST', 'FUN', 'TRIP', 'OTHER'],
-    typeLabels: ['运动', '自习', '拼饭', '竞赛', '娱乐', '出行', '其他'],
+    typeValues: ['SPORT', 'STUDY', 'MEAL', 'CONTEST', 'FUN', 'TRIP', 'LECTURE', 'CLUB', 'GAME', 'MUSIC', 'VOLUNTEER', 'OTHER'],
+    typeLabels: ['运动', '自习', '拼饭', '竞赛', '娱乐', '出行', '讲座', '社团', '游戏', '音乐', '志愿', '其他'],
     campusValues: ['BAOSHAN', 'YANCHANG', 'JIADING'],
     campusLabels: ['宝山', '延长', '嘉定'],
     typeIndex: 0,
@@ -25,6 +26,8 @@ Page({
       maxNum: 8,
       imageUrls: [],
       tags: [],
+      needConfirm: false,
+      allowWaitlist: true,
       status: 'PENDING'
     },
     tagsText: '',
@@ -55,8 +58,57 @@ Page({
       'form.tags': text.split(/[,，\s]+/).filter(function (item) { return !!item; })
     });
   },
+  toggleFlag: function (e) {
+    const field = e.currentTarget.dataset.field;
+    this.setData({ ['form.' + field]: !this.data.form[field] });
+  },
   pickImage: function () {
-    wx.showToast({ title: '图片可稍后在网页端上传', icon: 'none' });
+    const current = this.data.form.imageUrls || [];
+    const left = 3 - current.length;
+    if (left <= 0) {
+      wx.showToast({ title: '最多 3 张图片', icon: 'none' });
+      return;
+    }
+    const self = this;
+    wx.chooseMedia({
+      count: left,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      success: function (res) {
+        (res.tempFiles || []).forEach(function (file) {
+          if (file.size > 8 * 1024 * 1024) {
+            wx.showToast({ title: '图片不能超过 8MB', icon: 'none' });
+            return;
+          }
+          wx.uploadFile({
+            url: config.BASE_URL + '/files/image',
+            filePath: file.tempFilePath,
+            name: 'file',
+            header: {
+              Authorization: 'Bearer ' + (wx.getStorageSync('accessToken') || ''),
+              'Idempotency-Key': request.uuid()
+            },
+            success: function (up) {
+              let body = {};
+              try {
+                body = JSON.parse(up.data || '{}');
+              } catch (err) {
+                body = {};
+              }
+              if (up.statusCode === 200 && body.code === 0 && body.data && body.data.url) {
+                const urls = (self.data.form.imageUrls || []).concat([body.data.url]).slice(0, 3);
+                self.setData({ 'form.imageUrls': urls });
+                return;
+              }
+              wx.showToast({ title: (body && body.message) || '图片上传失败', icon: 'none' });
+            },
+            fail: function () {
+              wx.showToast({ title: '图片上传失败', icon: 'none' });
+            }
+          });
+        });
+      }
+    });
   },
   next: function () {
     if (this.data.current < 4) {
@@ -92,7 +144,9 @@ Page({
       enrollDeadline: form.enrollDeadline,
       minNum: Number(form.minNum) || 2,
       maxNum: Number(form.maxNum) || 8,
-      imageUrls: [],
+      imageUrls: form.imageUrls || [],
+      needConfirm: !!form.needConfirm,
+      allowWaitlist: form.allowWaitlist !== false,
       status: 'PENDING'
     };
     if (form.placeNote) body.placeNote = form.placeNote;

@@ -36,7 +36,13 @@ Page({
     const self = this;
     request.get('/activities/' + this.activityId).then(function (detail) {
       const status = detail.myEnrollmentStatus;
-      const action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
+      let action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
+      const open = detail.status === 'SIGNUP' || detail.status === 'GROUPED';
+      if (!status && detail.remainCount <= 0 && open) {
+        action = detail.allowWaitlist
+          ? { text: '加入候补', kind: 'enroll' }
+          : { text: '名额已满', kind: 'readonly' };
+      }
       const publisher = detail.publisherProfile || detail.publisher || {};
       self.setData({
         detail: detail,

@@ -2,9 +2,9 @@
 
 微信小程序客户端。只调 `../contracts/openapi.yaml` 里的路径，响应只读 `code`/`message`/`data`/`requestId`。不要在前端发明第二套字段名。
 
-## 当前状态：静态可点原型
+## 当前状态：开发者工具预览，请求线上接口
 
-页面与假数据已就位，**不调用后端**。假数据字段名取自 OpenAPI，均为演示数据。页面清单见 `../docs/trd/e-miniprogram.md`。
+`config.js` 的 develop 指向 `https://shucampusbuddy.online/api/v1`。小程序没有单独的后端，报名、发布和登录都走这套已经上线的接口。正式版仍不能提审：微信要求域名在大陆备案，香港服务器办不了。页面清单见 `../docs/trd/e-miniprogram.md`。
 
 ## 最快预览
 

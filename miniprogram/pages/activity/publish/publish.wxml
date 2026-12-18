@@ -30,6 +30,8 @@
     <view class="field"><input type="number" value="{{form.minNum}}" bindinput="onNumber" data-field="minNum" /></view>
     <view class="field-label">人数上限</view>
     <view class="field"><input type="number" value="{{form.maxNum}}" bindinput="onNumber" data-field="maxNum" /></view>
+    <view class="field" bindtap="toggleFlag" data-field="needConfirm">{{form.needConfirm ? '报名需要我确认：开' : '报名需要我确认：关'}}</view>
+    <view class="field" bindtap="toggleFlag" data-field="allowWaitlist">{{form.allowWaitlist ? '满员后可以候补：开' : '满员后可以候补：关'}}</view>
     <view class="field-label">报名截止时间</view>
     <view class="field"><input value="{{form.enrollDeadline}}" bindinput="onInput" data-field="enrollDeadline" placeholder="2026-11-29 19:00:00" /></view>
     <view class="demo-note">时间、人数与敏感词由服务端校验；这里只收集输入。</view>
@@ -41,7 +43,7 @@
     <view class="field-label">标签（用逗号分隔，1–5 个）</view>
     <view class="field"><input value="{{tagsText}}" bindinput="onTags" placeholder="跑步,自习,拼饭" /></view>
     <view class="field-label">图片</view>
-    <view class="btn-outline" bindtap="pickImage">图片稍后上传</view>
+    <view class="btn-outline" bindtap="pickImage">上传图片（{{form.imageUrls.length}}/3，jpg/png，不超过 8MB）</view>
   </view>
 
   <view wx:if="{{current === 4}}" class="card">
