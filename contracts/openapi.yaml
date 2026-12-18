@@ -262,6 +262,37 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /tags:
+    post:
+      tags: [activities]
+      operationId: resolveTag
+      x-owner: B
+      description: 按名称查找标签，命中则复用其 id；否则新建一个 category=OTHER 的标签（仅展示在活动上，不参与兴趣推荐）。用于发布页的自定义标签。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: 2 到 8 个汉字、字母或数字
+                  example: "夜跑"
+      responses:
+        "200":
+          description: Resolved tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /activities:
     get:
       tags: [activities]
@@ -2199,6 +2230,13 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Interests"
+    TagEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/Tag"
     PublicProfileEnvelope:
       allOf:
         - $ref: "#/components/schemas/EnvelopeBase"

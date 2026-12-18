@@ -24,6 +24,29 @@ function toMillis(apiTime) {
   return new Date(apiTime.replace(/-/g, '/')).getTime();
 }
 
+// 与网页端一致：预设标签只展示当前活动类型对应的（labels.TAGS 的 category 与后端一致）。
+function makeTagOptions(type, selectedIds) {
+  const selected = selectedIds || [];
+  return labels.TAGS
+    .filter(function (t) { return t.category === type; })
+    .map(function (t) {
+      return { id: t.id, name: t.name, selected: selected.indexOf(t.id) >= 0 };
+    });
+}
+
+function namesOf(options) {
+  return options
+    .filter(function (tag) { return tag.selected; })
+    .map(function (tag) { return tag.name; })
+    .join('、');
+}
+
+// 自定义标签按名称查是否已存在（预设表或已加的自定义标签），对齐网页端 addCustomTag。
+function findKnownTag(name, extraTags) {
+  return labels.TAGS.find(function (t) { return t.name === name; }) ||
+    extraTags.find(function (t) { return t.name === name; }) || null;
+}
+
 Page({
   data: {
     steps: ['类型', '时间地点', '人数', '描述标签', '提交'],
@@ -61,10 +84,12 @@ Page({
       tagIds: [],
       status: 'PENDING'
     },
-    // 标签点选项直接用 labels.TAGS，id 与后端种子数据一致（网页端 TAG_LIBRARY 的 id 与后端不符）。
-    tagOptions: labels.TAGS.map(function (t) {
-      return { id: t.id, name: t.name, selected: false };
-    }),
+    // 标签按活动类型联动，仅展示当前类型（默认 SPORT）对应的标签；id 与后端种子数据一致。
+    tagOptions: makeTagOptions('SPORT'),
+    // 自定义标签：网页端 POST /tags 解析（重名复用、新名建 OTHER 类），不属于任何预设类型，切换类型时保留。
+    extraTags: [],
+    customName: '',
+    addingTag: false,
     selectedTagNames: '',
     submitted: false,
     submitting: false,
@@ -156,7 +181,29 @@ Page({
   },
   onType: function (e) {
     const index = Number(e.detail.value);
-    this.setData({ typeIndex: index, 'form.type': this.data.typeValues[index] });
+    const type = this.data.typeValues[index];
+    // 与网页端 selectType 一致：切换类型后，预设标签只保留属于新类型的，
+    // 自定义标签（extraTags，归属 OTHER）无论何时都保留，避免误清用户自建标签。
+    const allowedIds = labels.TAGS
+      .filter(function (t) { return t.category === type; })
+      .map(function (t) { return t.id; });
+    const extraIds = this.data.extraTags.map(function (t) { return t.id; });
+    const keptTagIds = this.data.form.tagIds.filter(function (id) {
+      return allowedIds.indexOf(id) >= 0 || extraIds.indexOf(id) >= 0;
+    });
+    const options = makeTagOptions(type, keptTagIds);
+    const extra = this.data.extraTags.map(function (t) {
+      return { id: t.id, name: t.name, selected: keptTagIds.indexOf(t.id) >= 0 };
+    });
+    this.setData({
+      typeIndex: index,
+      'form.type': type,
+      'form.tagIds': keptTagIds,
+      tagOptions: options,
+      extraTags: extra,
+      selectedTagNames: namesOf(options.concat(extra)),
+      'formErrors.tags': ''
+    });
   },
   onCampus: function (e) {
     const index = Number(e.detail.value);
@@ -184,15 +231,102 @@ Page({
         selected: tagIds.indexOf(tag.id) >= 0
       };
     });
-    const selectedTagNames = tagOptions
-      .filter(function (tag) { return tag.selected; })
-      .map(function (tag) { return tag.name; })
-      .join('、');
+    const extraTags = self.data.extraTags.map(function (tag) {
+      return {
+        id: tag.id,
+        name: tag.name,
+        selected: tagIds.indexOf(tag.id) >= 0
+      };
+    });
     self.setData({
       'form.tagIds': tagIds,
       tagOptions: tagOptions,
-      selectedTagNames: selectedTagNames,
+      extraTags: extraTags,
+      selectedTagNames: namesOf(tagOptions.concat(extraTags)),
       'formErrors.tags': ''
+    });
+  },
+  onCustomName: function (e) {
+    this.setData({ customName: e.detail.value, 'formErrors.tags': '' });
+  },
+  // 与网页端 addCustomTag 一致：重名直接选中（跨类型则提示切换），新名字走 POST /tags 解析。
+  addCustomTag: function () {
+    const self = this;
+    if (this.data.addingTag) return;
+    const name = (this.data.customName || '').trim();
+    if (!name) return;
+    const type = this.data.form.type;
+    const known = findKnownTag(name, this.data.extraTags);
+    if (known) {
+      // 预设标签若属于别的类型，提示先切换类型（自定义标签无 category，不会进这里）。
+      if (known.category && known.category !== type) {
+        const idx = this.data.typeValues.indexOf(known.category);
+        const catLabel = idx >= 0 ? this.data.typeLabels[idx] : '其他';
+        this.setData({ 'formErrors.tags': '「' + name + '」属于' + catLabel + '，请先切换活动类型' });
+        return;
+      }
+      const tagIds = this.data.form.tagIds.slice();
+      if (tagIds.indexOf(known.id) < 0) {
+        if (tagIds.length >= 5) {
+          this.setData({ 'formErrors.tags': '最多选择 5 个标签' });
+          return;
+        }
+        tagIds.push(known.id);
+      }
+      const options = this.data.tagOptions.map(function (t) {
+        return { id: t.id, name: t.name, selected: tagIds.indexOf(t.id) >= 0 };
+      });
+      const extra = this.data.extraTags.map(function (t) {
+        return { id: t.id, name: t.name, selected: tagIds.indexOf(t.id) >= 0 };
+      });
+      this.setData({
+        'form.tagIds': tagIds,
+        tagOptions: options,
+        extraTags: extra,
+        selectedTagNames: namesOf(options.concat(extra)),
+        customName: '',
+        'formErrors.tags': ''
+      });
+      return;
+    }
+    // 2–8 个汉字、字母或数字，与后端 TagService 正则一致。
+    if (!/^[\u4e00-\u9fffA-Za-z0-9]{2,8}$/.test(name)) {
+      this.setData({ 'formErrors.tags': '自定义标签需要 2 到 8 个汉字、字母或数字' });
+      return;
+    }
+    if (this.data.form.tagIds.length >= 5) {
+      this.setData({ 'formErrors.tags': '最多选择 5 个标签' });
+      return;
+    }
+    this.setData({ addingTag: true });
+    request.post('/tags', { name: name }, { silent: true }).then(function (data) {
+      const extra = self.data.extraTags.slice();
+      if (data && data.id && !extra.some(function (t) { return t.id === data.id; }) &&
+          !labels.TAGS.some(function (t) { return t.id === data.id; })) {
+        extra.push({ id: data.id, name: data.name, selected: false });
+      }
+      const tagIds = self.data.form.tagIds.slice();
+      if (data && data.id && tagIds.indexOf(data.id) < 0) tagIds.push(data.id);
+      const options = self.data.tagOptions.map(function (t) {
+        return { id: t.id, name: t.name, selected: tagIds.indexOf(t.id) >= 0 };
+      });
+      const extraView = extra.map(function (t) {
+        return { id: t.id, name: t.name, selected: tagIds.indexOf(t.id) >= 0 };
+      });
+      self.setData({
+        'form.tagIds': tagIds,
+        tagOptions: options,
+        extraTags: extraView,
+        selectedTagNames: namesOf(options.concat(extraView)),
+        customName: '',
+        addingTag: false,
+        'formErrors.tags': ''
+      });
+    }).catch(function (err) {
+      self.setData({
+        addingTag: false,
+        'formErrors.tags': (err && err.message) || '自定义标签添加失败'
+      });
     });
   },
   onNeedConfirm: function () {

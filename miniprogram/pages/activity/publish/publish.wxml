@@ -86,17 +86,44 @@
     <view class="field-label">活动说明 <text class="req">*</text></view>
     <view class="field"><textarea value="{{form.description}}" bindinput="onInput" data-field="description" placeholder="说清楚做什么、怎么集合" /></view>
     <view wx:if="{{formErrors.description}}" class="field-error">{{formErrors.description}}</view>
-    <view class="field-label">标签（点选 1–5 个，已选 {{form.tagIds.length}}）<text class="req"> *</text></view>
-    <view class="tag-grid">
-      <view
-        wx:for="{{tagOptions}}"
-        wx:key="id"
-        class="tag {{item.selected ? 'tag-on' : ''}}"
-        data-id="{{item.id}}"
-        bindtap="onToggleTag"
-      >{{item.name}}</view>
+    <view wx:if="{{form.type}}">
+      <view class="field-label">{{typeLabels[typeIndex]}}标签（点选 1–5 个，已选 {{form.tagIds.length}}）<text class="req"> *</text></view>
+      <view class="tag-grid">
+        <view
+          wx:for="{{tagOptions}}"
+          wx:key="id"
+          class="tag {{item.selected ? 'tag-on' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onToggleTag"
+        >{{item.name}}</view>
+      </view>
+      <view class="custom-tag">
+        <view class="field-label">自定义标签</view>
+        <view wx:if="{{extraTags.length}}" class="tag-grid">
+          <view
+            wx:for="{{extraTags}}"
+            wx:key="id"
+            class="tag {{item.selected ? 'tag-on' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onToggleTag"
+          >{{item.name}}</view>
+        </view>
+        <view class="custom-row">
+          <input
+            class="custom-input"
+            value="{{customName}}"
+            bindinput="onCustomName"
+            bindconfirm="addCustomTag"
+            maxlength="8"
+            placeholder="例如：夜跑、拼车"
+            confirm-type="done"
+          />
+          <view class="custom-add {{addingTag ? 'adding' : ''}}" bindtap="addCustomTag">{{addingTag ? '添加中' : '添加'}}</view>
+        </view>
+        <view class="custom-hint">和已有标签重名会直接选中它；全新名字只显示在此活动上，不参与兴趣推荐。</view>
+      </view>
+      <view wx:if="{{formErrors.tags}}" class="field-error">{{formErrors.tags}}</view>
     </view>
-    <view wx:if="{{formErrors.tags}}" class="field-error">{{formErrors.tags}}</view>
     <view class="field-label">图片（选填，最多 3 张，jpg/png ≤ 2MB）</view>
     <view class="image-grid">
       <view wx:for="{{form.imageUrls}}" wx:key="*this" class="image-item">

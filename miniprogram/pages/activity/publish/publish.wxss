@@ -149,3 +149,49 @@
   background: #f5f7fa;
   border: 2rpx dashed #c8d0dc;
 }
+
+.custom-tag {
+  margin-top: 12rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid #eef0f4;
+}
+
+.custom-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.custom-input {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 20rpx;
+  font-size: 26rpx;
+  color: #1f2937;
+  background: #ffffff;
+  border: 1rpx solid #d8dee8;
+  border-radius: 10rpx;
+}
+
+.custom-add {
+  padding: 0 32rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: 26rpx;
+  color: #185fa5;
+  background: #e6f1fb;
+  border-radius: 10rpx;
+  flex-shrink: 0;
+}
+
+.custom-add.adding {
+  color: #9aa5b4;
+  background: #f5f7fa;
+}
+
+.custom-hint {
+  font-size: 22rpx;
+  color: #9aa5b4;
+  line-height: 1.5;
+  margin-top: 10rpx;
+}
