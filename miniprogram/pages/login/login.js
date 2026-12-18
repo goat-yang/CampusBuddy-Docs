@@ -64,7 +64,7 @@ Page({
       return;
     }
     if (!this.data.email) {
-      wx.showToast({ title: '请填写学校邮箱', icon: 'none' });
+      wx.showToast({ title: '请填写邮箱', icon: 'none' });
       return;
     }
     const self = this;
@@ -96,7 +96,7 @@ Page({
       payload = { mode: 'CAMPUS_PASSWORD', campusId: campusId, password: this.data.password };
     } else {
       if (!this.data.email || !/^\d{6}$/.test(this.data.otp || '')) {
-        wx.showToast({ title: '请填写学校邮箱和 6 位验证码', icon: 'none' });
+        wx.showToast({ title: '请填写邮箱和 6 位验证码', icon: 'none' });
         return;
       }
       payload = {

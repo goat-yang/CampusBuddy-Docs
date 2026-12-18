@@ -1,9 +1,10 @@
 // 内存 mock：按 method + path 分发，状态在会话内可变。
 // 只用于后端未就绪时跑通页面；切真实后端把 VITE_USE_MOCK 设为 false 即可。
 
-import { ApiError } from "./client.js";
+import { ApiError, getToken } from "./client.js";
 import { buildMockDb, DEMO_ADMIN, DEMO_STUDENTS, demoUser, OTP_FIXED, ALLOWED_EMAIL_DOMAINS, SENSITIVE_WORDS } from "./mock-data.js";
 import { parseTime, toApiTime } from "../utils/format.js";
+import { TAG_LIBRARY } from "../utils/tags.js";
 
 const db = buildMockDb();
 const initialMe = { ...db.me };
@@ -25,19 +26,11 @@ const base = Number(import.meta.env.VITE_MOCK_DELAY || 160);
 const delay = () => new Promise((resolve) => setTimeout(resolve, base + Math.random() * 120));
 
 function hasToken() {
-  try {
-    return !!localStorage.getItem("cb_token");
-  } catch (e) {
-    return false;
-  }
+  return !!getToken();
 }
 
 function isAdminToken() {
-  try {
-    return (localStorage.getItem("cb_token") || "").startsWith("mock-admin");
-  } catch (e) {
-    return false;
-  }
+  return getToken().startsWith("mock-admin");
 }
 
 function requireAuth() {
@@ -153,26 +146,7 @@ function checkPublish(body) {
   if (tagIds.length < 1 || tagIds.length > 5) throw new ApiError(40001, "标签数量需为 1–5 个");
 }
 
-const TAG_NAMES = {
-  1: "跑步",
-  2: "羽毛球",
-  3: "篮球",
-  4: "健身",
-  5: "食堂",
-  6: "奶茶",
-  7: "火锅",
-  8: "自习",
-  9: "考研",
-  10: "编程",
-  11: "数学建模",
-  12: "英语角",
-  13: "骑行",
-  14: "看展",
-  15: "桌游",
-  16: "电影",
-  17: "摄影",
-  18: "唱歌"
-};
+const TAG_NAMES = Object.fromEntries(TAG_LIBRARY.map((tag) => [tag.id, tag.name]));
 
 function recoScore(item) {
   const interest = db.interests.tagIds.some((id) => item.tags.includes(TAG_NAMES[id]));

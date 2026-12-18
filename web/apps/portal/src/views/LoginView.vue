@@ -54,7 +54,7 @@ async function sendOtp() {
       campusId: form.campusId.trim(),
       email: form.email.trim()
     });
-    otpTip.value = `验证码已发到学校邮箱，${data.ttlSec || 300} 秒内有效。`;
+    otpTip.value = `验证码已发到邮箱，${data.ttlSec || 300} 秒内有效。`;
     enableCooldown(60);
   } catch (e) {
     error.value = e.message || codeText(e.code);
@@ -70,7 +70,7 @@ async function submit() {
     return;
   }
   if (!isPassword.value && (!form.campusId.trim() || !form.email.trim() || !/^\d{6}$/.test(form.otp))) {
-    error.value = "请填写学号、学校邮箱与 6 位验证码";
+    error.value = "请填写学号、邮箱与 6 位验证码";
     return;
   }
   loading.value = true;
@@ -168,9 +168,9 @@ async function submit() {
 
           <template v-else>
             <label class="field">
-              <span class="field-label">学校邮箱</span>
+              <span class="field-label">邮箱</span>
               <div class="inline">
-                <input v-model="form.email" class="input" type="email" autocomplete="email" placeholder="学号@shu.edu.cn" />
+                <input v-model="form.email" class="input" type="email" autocomplete="email" placeholder="name@qq.com" />
                 <button class="btn btn-ghost" type="button" :disabled="!canSendOtp" @click="sendOtp">
                   {{ cooldown > 0 ? `${cooldown}s 后重发` : sending ? "发送中" : "发送验证码" }}
                 </button>
@@ -202,8 +202,8 @@ async function submit() {
 
         <div class="demo">
           <p class="demo-title">怎么登录</p>
-          <p>使用学号和本平台密码。第一次请用学校邮箱收验证码，并设置平台密码。验证码不是固定数字。</p>
-          <p>运营后台需要角色为 ADMIN 的账号，从 5174 端口进入。</p>
+          <p>使用学号和本平台密码。第一次请用邮箱收验证码，并设置平台密码。验证码不是固定数字。</p>
+          <p>运营后台在同一域名的 /ops/ 下，需要管理员账号。</p>
         </div>
 
         <p class="decline">这是课程项目。密码只用于本平台，不是学校统一身份认证密码。</p>

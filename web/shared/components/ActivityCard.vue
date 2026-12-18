@@ -9,6 +9,8 @@ const props = defineProps({
   showReason: { type: Boolean, default: false }
 });
 
+const emit = defineEmits(["open"]);
+
 const remainText = computed(() => {
   if (props.activity.remainCount > 0) return `剩 ${props.activity.remainCount} 个名额`;
   return "名额已满";
@@ -23,7 +25,7 @@ const joinable = computed(
 </script>
 
 <template>
-  <RouterLink :to="`/activities/${activity.id}`" class="activity-card card card-hover">
+  <RouterLink :to="`/activities/${activity.id}`" class="activity-card card card-hover" @click="emit('open')">
     <div class="cover" :style="{ background: typeGradient(activity.type) }">
       <span class="cover-type">{{ typeLabel(activity.type) }}</span>
       <StatusChip v-if="activity.status !== 'SIGNUP'" :status="activity.status" />

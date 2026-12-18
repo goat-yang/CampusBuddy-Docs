@@ -37,8 +37,8 @@ Page({
     deadlineDateValue: '',
     deadlineTimeOfDay: '',
     formErrors: {},
-    typeValues: ['SPORT', 'STUDY', 'MEAL', 'CONTEST', 'FUN', 'TRIP', 'OTHER'],
-    typeLabels: ['运动', '自习', '拼饭', '竞赛', '娱乐', '出行', '其他'],
+    typeValues: ['SPORT', 'STUDY', 'MEAL', 'CONTEST', 'FUN', 'TRIP', 'LECTURE', 'CLUB', 'GAME', 'MUSIC', 'VOLUNTEER', 'OTHER'],
+    typeLabels: ['运动', '自习', '拼饭', '竞赛', '娱乐', '出行', '讲座', '社团', '游戏', '音乐', '志愿', '其他'],
     campusValues: ['BAOSHAN', 'YANCHANG', 'JIADING'],
     campusLabels: ['宝山', '延长', '嘉定'],
     typeIndex: 0,
@@ -56,6 +56,7 @@ Page({
       minNum: 3,
       maxNum: 6,
       needConfirm: false,
+      allowWaitlist: true,
       imageUrls: [],
       tagIds: [],
       status: 'PENDING'
@@ -197,6 +198,11 @@ Page({
   onNeedConfirm: function () {
     this.setData({ 'form.needConfirm': !this.data.form.needConfirm });
   },
+  // 通用布尔开关（候补等），供 wxml 的 toggleFlag 调用。
+  toggleFlag: function (e) {
+    const field = e.currentTarget.dataset.field;
+    this.setData({ ['form.' + field]: !this.data.form[field] });
+  },
   pickImage: function () {
     if (this.data.uploading) return;
     const remain = 3 - this.data.form.imageUrls.length;
@@ -327,7 +333,8 @@ Page({
       minNum: Number(form.minNum),
       maxNum: Number(form.maxNum),
       needConfirm: !!form.needConfirm,
-      imageUrls: [],
+      allowWaitlist: form.allowWaitlist !== false,
+      imageUrls: form.imageUrls || [],
       status: 'PENDING'
     };
     const self = this;

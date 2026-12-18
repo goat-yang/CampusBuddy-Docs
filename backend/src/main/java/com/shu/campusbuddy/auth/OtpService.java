@@ -72,11 +72,11 @@ public class OtpService {
 
   private static String requireSchoolEmail(String email) {
     if (email == null || email.isBlank()) {
-      throw ApiException.bad("email", "email 必须是学校邮箱域");
+      throw ApiException.bad("email", "邮箱格式不正确");
     }
     String normalized = EmailDomainPolicy.normalize(email);
     if (!EmailDomainPolicy.allowed(normalized)) {
-      throw ApiException.bad("email", "email 必须是学校邮箱域");
+      throw ApiException.bad("email", "邮箱格式不正确");
     }
     return normalized;
   }

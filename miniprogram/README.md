@@ -4,7 +4,9 @@
 
 ## 当前状态：已接入团队线上后端（可联调）
 
-页面、组件和请求层已就位，走 `config.js` 里的线上 API 根 `https://shucampusbuddy.online/api/v1`。接口字段严格取自 OpenAPI，不再使用本地假数据。页面清单见 `../docs/trd/e-miniprogram.md`。
+页面、组件和请求层已就位，走 `config.js` 里的线上 API 根 `https://shucampusbuddy.online/api/v1`。小程序没有单独的后端，报名、发布和登录都走这套已经上线的接口；接口字段严格取自 OpenAPI，不使用本地假数据。页面清单见 `../docs/trd/e-miniprogram.md`。
+
+**风险提示**：正式版/体验版目前仍不能提审联网——微信要求 HTTPS 且域名在大陆完成 ICP 备案，而当前域名部署在香港服务器，无法完成大陆备案。临时方案是真机「打开调试」跳过校验；正式方案需换大陆已备案域名。
 
 ## 最快预览
 

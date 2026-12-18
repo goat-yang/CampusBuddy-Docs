@@ -20,7 +20,14 @@ const metrics = computed(() => {
     { label: "今日新增活动", value: data.todayActivities, suffix: "个" },
     { label: "今日报名", value: data.todayEnrolls, suffix: "次" },
     { label: "成团率", value: (data.groupRate * 100).toFixed(1), suffix: "%" },
-    { label: "推荐转化率", value: (data.recoCvr * 100).toFixed(1), suffix: "%" }
+    { label: "推荐转化率", value: (data.recoCvr * 100).toFixed(1), suffix: "%" },
+    { label: "近 7 日新活动", value: data.last7Activities ?? 0, suffix: "个" },
+    { label: "近 30 日新活动", value: data.last30Activities ?? 0, suffix: "个" },
+    { label: "近 7 日报名", value: data.last7Enrolls ?? 0, suffix: "次" },
+    { label: "近 30 日报名", value: data.last30Enrolls ?? 0, suffix: "次" },
+    { label: "推荐曝光", value: data.recoExpose ?? 0, suffix: "次" },
+    { label: "推荐点击", value: data.recoClick ?? 0, suffix: "次" },
+    { label: "详情浏览", value: data.detailViews ?? 0, suffix: "次" }
   ];
 });
 
@@ -224,7 +231,7 @@ onMounted(load);
       </div>
 
       <footer class="chart-foot">
-        <p>数据来源：/admin/stats/overview、/admin/stats/activity-type、/admin/stats/credit-distribution。</p>
+        <p>数据来源：/admin/stats/overview、/admin/stats/activity-type、/admin/stats/credit-distribution。近 7 日和 30 日是活动创建数和报名数。推荐曝光和推荐点击来自已上报的推荐事件，详情浏览来自登录后的足迹。没有单独的自然列表点击事件，所以这里并列展示这三项真实次数，不计算一个编造的对比点击率。没有事件时就是 0。</p>
         <p>演示数据，非真实校园运营结果。指标口径以数据看板接口定义为准，前端不二次计算。</p>
       </footer>
     </template>

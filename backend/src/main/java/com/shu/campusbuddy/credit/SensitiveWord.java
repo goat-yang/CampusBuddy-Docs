@@ -36,6 +36,21 @@ public class SensitiveWord {
     if (createTime == null) {
       createTime = LocalDateTime.now(BeijingTime.ZONE);
     }
+    if (category == null || category.isBlank()) {
+      category = "OTHER";
+    }
+  }
+
+  public void setWord(String word) {
+    this.word = word;
+  }
+
+  public void setCategory(String category) {
+    this.category = category;
+  }
+
+  public void setEnabled(boolean enabled) {
+    this.enabled = enabled;
   }
 
   public Long getId() {

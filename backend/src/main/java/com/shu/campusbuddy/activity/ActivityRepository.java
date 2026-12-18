@@ -43,12 +43,20 @@ public interface ActivityRepository extends JpaRepository<Activity, Long>, JpaSp
   List<Activity> findEnded(@Param("statuses") Collection<String> statuses, @Param("now") LocalDateTime now);
 
   @Query(
-      "select count(a) from Activity a where a.publisherId = :publisherId and a.deleted = false"
+      "select count(a) from Activity a where a.publisherId = :publisherId"
           + " and a.status <> 'DRAFT' and a.createTime >= :from and a.createTime < :to")
   long countPublishedBetween(
       @Param("publisherId") Long publisherId, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
   List<Activity> findByIdInAndDeletedFalse(Collection<Long> ids);
+
+  @Query(
+      "select a from Activity a where a.deleted = false and a.status in :statuses"
+          + " and a.startTime > :now and a.startTime <= :until")
+  List<Activity> findStartingBetween(
+      @Param("statuses") Collection<String> statuses,
+      @Param("now") LocalDateTime now,
+      @Param("until") LocalDateTime until);
 
   @Query(
       "select a from Activity a where a.deleted = false and a.publisherId = :publisherId"

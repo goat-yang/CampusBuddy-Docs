@@ -180,7 +180,7 @@ class ActivityApiTest {
         .andExpect(jsonPath("$.data.list[0].title").value("宝山夜跑"))
         .andExpect(jsonPath("$.data.list[0].status").value("SIGNUP"))
         .andExpect(jsonPath("$.data.list[0].reason").doesNotExist())
-        .andExpect(jsonPath("$.data.list[0].remainCount").value(8))
+        .andExpect(jsonPath("$.data.list[0].remainCount").value(7))
         .andExpect(jsonPath("$.data.list[0].tags[0]").value("跑步"))
         .andExpect(jsonPath("$.data.list[0].publisher.nickname").value(alice.getNickname()));
     mockMvc.perform(
@@ -343,7 +343,8 @@ class ActivityApiTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(ActivityTestSupport.body("活动四", ActivityTestSupport.at(10), ActivityTestSupport.at(9), 3, 8)))
         .andExpect(status().isTooManyRequests())
-        .andExpect(jsonPath("$.code").value(42900));
+        .andExpect(jsonPath("$.code").value(42900))
+        .andExpect(jsonPath("$.message", containsString("今天最多发布")));
     // A low credit score blocks publishing outright.
     UserAccount poor = support.user(59);
     mockMvc.perform(post("/api/v1/activities")

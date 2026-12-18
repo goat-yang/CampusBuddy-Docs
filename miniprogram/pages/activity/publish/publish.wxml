@@ -72,6 +72,13 @@
         <view class="switch-desc">开启后报名先进入待确认，通过前不占名额</view>
       </view>
     </view>
+    <view class="switch-row" bindtap="toggleFlag" data-field="allowWaitlist">
+      <view class="switch-box {{form.allowWaitlist ? 'on' : ''}}"><view class="switch-knob"></view></view>
+      <view class="switch-text">
+        <view class="switch-title">满员后可以候补</view>
+        <view class="switch-desc">人数满后允许他人加入候补队列</view>
+      </view>
+    </view>
     <view class="demo-note">人数 2–20 人（含发起人）；发布即由你占 1 个名额。</view>
   </view>
 

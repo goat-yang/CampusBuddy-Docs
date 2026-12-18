@@ -16,7 +16,12 @@ export const userApi = {
   updateInterests: (tagIds) =>
     http.put("/users/me/interests", { tagIds }, { idempotencyKey: newIdempotencyKey() }),
   profile: (id) => http.get(`/users/${id}/profile`),
-  myActivities: (role, query) => http.get("/users/me/activities", { query: { role, ...query } })
+  myActivities: (role, query) => http.get("/users/me/activities", { query: { role, ...query } }),
+  footprints: () => http.get("/users/me/footprints"),
+  requestDeletion: () => http.post("/users/me/deletion", {}, { idempotencyKey: newIdempotencyKey() }),
+  cancelDeletion: () => http.del("/users/me/deletion", { idempotencyKey: newIdempotencyKey() }),
+  appeal: (recordId, reason) =>
+    http.post("/users/me/credit/appeals", { recordId, reason }, { idempotencyKey: newIdempotencyKey() })
 };
 
 export const activityApi = {
@@ -28,6 +33,11 @@ export const activityApi = {
     http.put(`/activities/${id}`, payload, { idempotencyKey: newIdempotencyKey() }),
   offline: (id, reason) =>
     http.patch(`/activities/${id}/offline`, { reason }, { idempotencyKey: newIdempotencyKey() }),
+  remove: (id) => http.del(`/activities/${id}`, { idempotencyKey: newIdempotencyKey() }),
+  pin: (id) => http.post(`/activities/${id}/pin-request`, {}, { idempotencyKey: newIdempotencyKey() }),
+  roster: (id) => http.get(`/activities/${id}/roster`),
+  batch: (items) => http.post("/activities/batch", { items }, { idempotencyKey: newIdempotencyKey() }),
+  resolveTag: (name) => http.post("/tags", { name }),
   uploadImage: (file) => {
     const form = new FormData();
     form.append("file", file);
@@ -88,6 +98,13 @@ export const adminApi = {
   pending: (query) => http.get("/admin/activities/pending", { query }),
   audit: (id, action, reason) =>
     http.post(`/admin/activities/${id}/audit`, { action, reason }, { idempotencyKey: newIdempotencyKey() }),
+  auditBatch: (ids) =>
+    http.post("/admin/activities/audit-batch", { ids, action: "PASS" }, { idempotencyKey: newIdempotencyKey() }),
+  sensitiveWords: () => http.get("/admin/sensitive-words"),
+  addSensitiveWord: (word) =>
+    http.post("/admin/sensitive-words", { word }, { idempotencyKey: newIdempotencyKey() }),
+  disableSensitiveWord: (id) =>
+    http.post(`/admin/sensitive-words/${id}/disable`, {}, { idempotencyKey: newIdempotencyKey() }),
   users: (query) => http.get("/admin/users", { query }),
   setUserStatus: (id, status) =>
     http.patch(`/admin/users/${id}/status`, { status }, { idempotencyKey: newIdempotencyKey() }),
@@ -96,6 +113,14 @@ export const adminApi = {
   reports: (query) => http.get("/admin/reports", { query }),
   handleReport: (id, action, result) =>
     http.patch(`/admin/reports/${id}`, { action, result }, { idempotencyKey: newIdempotencyKey() }),
+  reportSummary: () => http.get("/admin/reports/summary"),
+  claimReport: (id) => http.post(`/admin/reports/${id}/claim`, {}, { idempotencyKey: newIdempotencyKey() }),
+  appeals: (query) => http.get("/admin/appeals", { query }),
+  decideAppeal: (id, action, result) =>
+    http.post(`/admin/appeals/${id}`, { action, result }, { idempotencyKey: newIdempotencyKey() }),
+  settings: () => http.get("/admin/settings"),
+  saveSettings: (payload) => http.put("/admin/settings", payload, { idempotencyKey: newIdempotencyKey() }),
+  setRole: (id, role) => http.patch(`/admin/users/${id}/role`, { role }, { idempotencyKey: newIdempotencyKey() }),
   getRecoConfig: () => http.get("/admin/reco/config"),
   saveRecoConfig: (payload) =>
     http.put("/admin/reco/config", payload, { idempotencyKey: newIdempotencyKey() }),

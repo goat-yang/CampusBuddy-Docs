@@ -1,5 +1,6 @@
 package com.shu.campusbuddy.credit;
 
+import com.shu.campusbuddy.activity.Activity;
 import com.shu.campusbuddy.activity.ActivityRepository;
 import com.shu.campusbuddy.activity.ActivityVocabulary;
 import com.shu.campusbuddy.activity.Signup;
@@ -19,15 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Reviews (contract 36-37, FR-M9). Only a participant holding DONE, UNSETTLED or APPROVED may
- * review, and only once per activity and target. The one-review rule is enforced here because a
- * unique index cannot cover a NULL to_user_id (docs/11-data-model.md).
+ * Reviews (contract 36-37, FR-M9). Only someone marked DONE may review, and only within 7 days
+ * after the activity ends. The one-review rule is enforced here because a unique index cannot
+ * cover a NULL to_user_id (docs/11-data-model.md).
  */
 @Service
 public class ReviewService {
 
-  private static final Set<String> REVIEWABLE =
-      Set.of(ActivityVocabulary.DONE, ActivityVocabulary.UNSETTLED, ActivityVocabulary.APPROVED);
   private static final int MAX_TAGS = 10;
   private static final int TAG_MAX = 16;
   private static final int TAGS_JOINED_MAX = 200;
@@ -58,11 +57,7 @@ public class ReviewService {
   public boolean create(long userId, CreditRequests.Review request) {
     limiter.check(userId, "REVIEW");
     long activityId = CreditText.positive("activityId", request.activityId);
-    activities.findByIdAndDeletedFalse(activityId).orElseThrow(ApiException::notFound);
-    Signup signup = signups.findOne(activityId, userId);
-    if (signup == null || !REVIEWABLE.contains(signup.getStatus())) {
-      throw ApiException.forbidden("只有参加过该活动的人可以评价", "activityId");
-    }
+    Activity activity = activities.findByIdAndDeletedFalse(activityId).orElseThrow(ApiException::notFound);
     if (request.score == null || request.score < 1 || request.score > 5) {
       throw ApiException.bad("score", "score 需要在 1 到 5 之间");
     }
@@ -73,6 +68,16 @@ public class ReviewService {
         throw ApiException.bad("toUserId", "toUserId 不合法");
       }
       users.findById(toUserId).filter(row -> !row.isDeleted()).orElseThrow(ApiException::notFound);
+    }
+    Signup signup = signups.findOne(activityId, userId);
+    java.time.LocalDateTime now = java.time.LocalDateTime.now(com.shu.campusbuddy.common.BeijingTime.ZONE);
+    boolean finished = ActivityVocabulary.FINISHED.equals(activity.getStatus());
+    boolean inWindow =
+        activity.getEndTime() != null && !now.isAfter(activity.getEndTime().plusDays(7));
+    if (!finished || signup == null || !ActivityVocabulary.DONE.equals(signup.getStatus()) || !inWindow) {
+      throw ApiException.forbidden("活动结束后 7 日内，只有已确认完成的人可以评价", "activityId");
+    }
+    if (toUserId != null) {
       if (reviews.existsByActivityIdAndFromUserIdAndToUserId(activityId, userId, toUserId)) {
         throw ApiException.conflict(40901, "你已评价过该活动中的该用户", "activityId");
       }

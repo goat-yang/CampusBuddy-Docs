@@ -9,17 +9,16 @@ import org.junit.jupiter.api.Test;
 class EmailDomainPolicyTest {
 
   @Test
-  void acceptsShuDomainsOnly() {
+  void acceptsAnyMailbox() {
     assertTrue(EmailDomainPolicy.allowed("24123456@shu.edu.cn"));
     assertTrue(EmailDomainPolicy.allowed("A@SHU.EDU.CN"));
     assertTrue(EmailDomainPolicy.allowed("t@staff.shu.edu.cn"));
-    assertTrue(EmailDomainPolicy.allowed("t@mail.shu.edu.cn"));
-    assertTrue(EmailDomainPolicy.allowed("t@oa.shu.edu.cn"));
-    assertTrue(EmailDomainPolicy.allowed("t@department.shu.edu.cn"));
-    assertFalse(EmailDomainPolicy.allowed("a@gmail.com"));
-    assertFalse(EmailDomainPolicy.allowed("a@cs.shu.edu.cn"));
-    assertFalse(EmailDomainPolicy.allowed("a@shu.edu.cn.evil.com"));
+    assertTrue(EmailDomainPolicy.allowed("a@gmail.com"));
+    assertTrue(EmailDomainPolicy.allowed("a@qq.com"));
+    assertTrue(EmailDomainPolicy.allowed("a@cs.shu.edu.cn"));
     assertFalse(EmailDomainPolicy.allowed("shu.edu.cn"));
+    assertFalse(EmailDomainPolicy.allowed("a@localhost"));
+    assertFalse(EmailDomainPolicy.allowed("a @gmail.com"));
   }
 
   @Test

@@ -188,6 +188,7 @@ class AdminApiTest {
         .andExpect(jsonPath("$.data.list[0].nickname").value("小明"))
         .andExpect(jsonPath("$.data.list[0].creditScore").value(80))
         .andExpect(jsonPath("$.data.list[0].creditLevel").value("GOOD"))
+        .andExpect(jsonPath("$.data.list[0].status").value("NORMAL"))
         .andExpect(jsonPath("$.data.list[0].campusIdMasked", matchesPattern("^.{4}\\*{4}$")))
         .andExpect(jsonPath("$.data.list[0].emailMasked", containsString("****@shu.edu.cn")))
         .andExpect(jsonPath("$.data.list[0].campusId").doesNotExist())
@@ -204,6 +205,10 @@ class AdminApiTest {
             get("/api/v1/admin/users")
                 .param("creditMin", "90")
                 .header("Authorization", support.bearer(admin)))
+        .andExpect(jsonPath("$.data.total").value(1))
+        .andExpect(jsonPath("$.data.list[0].id").value(xiaohong.getId()));
+    mockMvc
+        .perform(get("/api/v1/admin/users").header("Authorization", support.bearer(admin)))
         .andExpect(jsonPath("$.data.total").value(2));
     mockMvc
         .perform(
@@ -254,6 +259,30 @@ class AdminApiTest {
                 .header("Authorization", support.bearer(admin))
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"BANNED_ENROLL\"}"))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(get("/api/v1/users/me").header("Authorization", support.bearer(bob)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("BANNED_ENROLL"));
+    mockMvc
+        .perform(
+            patch("/api/v1/admin/users/" + bob.getId() + "/status")
+                .header("Authorization", support.bearer(admin))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"BANNED_ALL\"}"))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(get("/api/v1/users/me").header("Authorization", support.bearer(bob)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.message", containsString("账号已封禁")));
+    mockMvc
+        .perform(
+            patch("/api/v1/admin/users/" + bob.getId() + "/status")
+                .header("Authorization", support.bearer(admin))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"SUPER\"}"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.data.field").value("status"));
@@ -288,7 +317,9 @@ class AdminApiTest {
         .andExpect(jsonPath("$.data.list[0].module").value("USER"))
         .andExpect(jsonPath("$.data.list[0].action").value("STATUS"))
         .andExpect(jsonPath("$.data.list[0].target").value(String.valueOf(bob.getId())))
+        .andExpect(jsonPath("$.data.list[0].targetText", containsString("小明")))
         .andExpect(jsonPath("$.data.list[0].adminId").value(admin.getId()))
+        .andExpect(jsonPath("$.data.list[0].adminName").isNotEmpty())
         .andExpect(jsonPath("$.data.list[0].ip").isNotEmpty())
         .andExpect(jsonPath("$.data.list[0].createTime", matchesPattern("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}")))
         .andExpect(jsonPath("$.data.list[1].action").value("CREDIT"));

@@ -58,7 +58,15 @@ Page({
         return Number(item.id) === Number(id);
       });
       const status = detail.myEnrollmentStatus;
-      const action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
+      let action = status ? (ACTION_BY_STATUS[status] || DEFAULT_ACTION) : DEFAULT_ACTION;
+      // 未报名且满员时按后端的候补配置展示；remainCount 用数值比较避免字符串误判。
+      const open = detail.status === 'SIGNUP' || detail.status === 'GROUPED';
+      if (!status && Number(detail.remainCount) <= 0 && open) {
+        action = detail.allowWaitlist
+          ? { text: '加入候补', kind: 'enroll' }
+          : { text: '名额已满', kind: 'readonly' };
+      }
+      // publisherProfile 为空对象时回退到 publisher，避免展示空白发布者。
       const publisher = pickPublisher(detail);
       self.setData({
         detail: detail,

@@ -85,15 +85,24 @@ public class JwtAuthFilter extends OncePerRequestFilter {
   }
 
   private static boolean isPublic(String method, String path) {
-    if ("GET".equals(method) && "/api/v1/health".equals(path)) {
-      return true;
+    if ("GET".equals(method)) {
+      if ("/api/v1/health".equals(path)
+          || "/api/v1/activities".equals(path)
+          || "/api/v1/activities/hot".equals(path)) {
+        return true;
+      }
+      // 列表和详情可以先看，报名才需要登录。评价列表跟在详情页上，同样公开。
+      return path.matches("/api/v1/activities/\\d+")
+          || path.matches("/api/v1/activities/\\d+/reviews")
+          || path.matches("/api/v1/users/\\d+/profile");
     }
     if (!"POST".equals(method)) {
       return false;
     }
     return "/api/v1/auth/login".equals(path)
         || "/api/v1/auth/otp/send".equals(path)
-        || "/api/v1/auth/refresh".equals(path);
+        || "/api/v1/auth/refresh".equals(path)
+        || "/api/v1/reco/event".equals(path);
   }
 
   private static String bearer(HttpServletRequest request) {

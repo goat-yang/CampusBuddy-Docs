@@ -7,7 +7,9 @@ import ErrorBlock from "@shared/components/ErrorBlock.vue";
 import EmptyState from "@shared/components/EmptyState.vue";
 import Pager from "@shared/components/Pager.vue";
 import { activityApi } from "@shared/api/endpoints.js";
-import { CAMPUS_LABEL, TYPE_LABEL, toApiTime } from "@shared/utils/format.js";
+import { trackClick, trackImpressions } from "@shared/api/recoTrack.js";
+import DateTimeField from "@shared/components/DateTimeField.vue";
+import { CAMPUS_LABEL, TYPE_LABEL, parseTime, toApiTime } from "@shared/utils/format.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -23,7 +25,14 @@ const TIME_OPTIONS = [
 const SORT_OPTIONS = [
   { value: "time", label: "时间优先" },
   { value: "hot", label: "热度优先" },
-  { value: "credit", label: "发起人信用优先" }
+  { value: "credit", label: "发起人信用优先" },
+  { value: "distance", label: "本校区优先" }
+];
+const CREDIT_OPTIONS = [
+  { value: "", label: "不限信用" },
+  { value: "60", label: "信用 60 分以上" },
+  { value: "80", label: "信用 80 分以上" },
+  { value: "90", label: "信用 90 分以上" }
 ];
 
 const state = reactive({
@@ -35,7 +44,9 @@ const state = reactive({
   pageNum: 1,
   pageSize: 12,
   startFrom: "",
-  startTo: ""
+  startTo: "",
+  minCredit: "",
+  onlyOpen: ""
 });
 
 const keywordInput = ref("");
@@ -56,6 +67,8 @@ function syncFromQuery() {
   state.pageNum = Number(q.pageNum) || 1;
   state.startFrom = q.startFrom || "";
   state.startTo = q.startTo || "";
+  state.minCredit = q.minCredit || "";
+  state.onlyOpen = q.onlyOpen || "";
   keywordInput.value = state.keyword;
   customFrom.value = state.startFrom ? state.startFrom.replace(" ", "T").slice(0, 16) : "";
   customTo.value = state.startTo ? state.startTo.replace(" ", "T").slice(0, 16) : "";
@@ -80,6 +93,8 @@ async function load() {
   };
   if (state.type) query.type = state.type;
   if (state.campus) query.campus = state.campus;
+  if (state.minCredit) query.minCredit = state.minCredit;
+  if (state.onlyOpen === "true") query.onlyOpen = "true";
   if (state.keyword) query.keyword = state.keyword;
   if (state.timeRange) query.timeRange = state.timeRange;
   if (state.timeRange === "custom") {
@@ -90,6 +105,7 @@ async function load() {
     const data = await activityApi.list(query);
     list.value = data.list || [];
     total.value = data.total || 0;
+    trackImpressions(list.value, "search");
   } catch (e) {
     error.value = e.message || "活动列表加载失败";
     list.value = [];
@@ -115,8 +131,8 @@ function search() {
 function applyCustomTime() {
   pushQuery({
     timeRange: "custom",
-    startFrom: customFrom.value ? toApiTime(new Date(customFrom.value)) : "",
-    startTo: customTo.value ? toApiTime(new Date(customTo.value)) : ""
+    startFrom: customFrom.value ? toApiTime(parseTime(customFrom.value)) : "",
+    startTo: customTo.value ? toApiTime(parseTime(customTo.value)) : ""
   });
 }
 
@@ -125,7 +141,7 @@ function clearAll() {
 }
 
 const hasFilter = () =>
-  !!(state.type || state.campus || state.timeRange || state.keyword || state.sort !== "time");
+  !!(state.type || state.campus || state.timeRange || state.keyword || state.sort !== "time" || state.minCredit || state.onlyOpen);
 </script>
 
 <template>
@@ -165,7 +181,8 @@ const hasFilter = () =>
         <label class="field">
           <span class="field-label">校区</span>
           <select class="select" :value="state.campus" @change="pushQuery({ campus: $event.target.value })">
-            <option value="">全部校区</option>
+            <option value="">我的校区</option>
+            <option value="ALL">全部校区</option>
             <option v-for="(label, key) in CAMPUS_LABEL" :key="key" :value="key">{{ label }}</option>
           </select>
         </label>
@@ -181,6 +198,21 @@ const hasFilter = () =>
           <span class="field-label">排序</span>
           <select class="select" :value="state.sort" @change="pushQuery({ sort: $event.target.value })">
             <option v-for="item in SORT_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">发起人信用</span>
+          <select class="select" :value="state.minCredit" @change="pushQuery({ minCredit: $event.target.value })">
+            <option v-for="item in CREDIT_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">名额</span>
+          <select class="select" :value="state.onlyOpen" @change="pushQuery({ onlyOpen: $event.target.value })">
+            <option value="">不限名额</option>
+            <option value="true">只看还有名额</option>
           </select>
         </label>
 
@@ -203,11 +235,11 @@ const hasFilter = () =>
       <div v-if="state.timeRange === 'custom'" class="custom-row">
         <label class="field">
           <span class="field-label">开始时间不早于</span>
-          <input v-model="customFrom" class="input" type="datetime-local" />
+          <DateTimeField v-model="customFrom" placeholder="不限" />
         </label>
         <label class="field">
           <span class="field-label">开始时间不晚于</span>
-          <input v-model="customTo" class="input" type="datetime-local" />
+          <DateTimeField v-model="customTo" placeholder="不限" />
         </label>
         <button class="btn btn-ghost" type="button" @click="applyCustomTime">应用时间</button>
       </div>
@@ -230,7 +262,12 @@ const hasFilter = () =>
       />
       <template v-else>
         <div class="grid-cards">
-          <ActivityCard v-for="item in list" :key="item.id" :activity="item" />
+          <ActivityCard
+            v-for="(item, index) in list"
+            :key="item.id"
+            :activity="item"
+            @open="trackClick(item, index, 'search')"
+          />
         </div>
         <Pager
           :total="total"

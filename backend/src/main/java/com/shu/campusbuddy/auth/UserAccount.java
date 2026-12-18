@@ -67,6 +67,9 @@ public class UserAccount {
   @Column(name = "account_status", nullable = false, length = 32)
   private String accountStatus = "NORMAL";
 
+  @Column(name = "delete_request_time")
+  private LocalDateTime deleteRequestTime;
+
   @Column(nullable = false)
   private boolean deleted;
 
@@ -224,6 +227,18 @@ public class UserAccount {
 
   public void setAccountStatus(String accountStatus) {
     this.accountStatus = accountStatus;
+  }
+
+  public LocalDateTime getDeleteRequestTime() {
+    return deleteRequestTime;
+  }
+
+  public void setDeleteRequestTime(LocalDateTime deleteRequestTime) {
+    this.deleteRequestTime = deleteRequestTime;
+  }
+
+  public LocalDateTime getCreateTime() {
+    return createTime;
   }
 
   public boolean isDeleted() {

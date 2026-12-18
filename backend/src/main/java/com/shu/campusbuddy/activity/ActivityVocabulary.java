@@ -13,7 +13,19 @@ public final class ActivityVocabulary {
   public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
   public static final Set<String> TYPES =
-      Set.of("MEAL", "SPORT", "STUDY", "TRIP", "CONTEST", "FUN", "OTHER");
+      Set.of(
+          "MEAL",
+          "SPORT",
+          "STUDY",
+          "TRIP",
+          "CONTEST",
+          "FUN",
+          "LECTURE",
+          "CLUB",
+          "GAME",
+          "MUSIC",
+          "VOLUNTEER",
+          "OTHER");
 
   public static final Set<String> CAMPUSES = Set.of("BAOSHAN", "YANCHANG", "JIADING", "OTHER");
 
@@ -42,6 +54,14 @@ public final class ActivityVocabulary {
   public static final String NOSHOW = "NOSHOW";
   public static final String DONE = "DONE";
   public static final String UNSETTLED = "UNSETTLED";
+
+  /**
+   * The publisher holds one seat without a signup row. maxNum and minNum both include that
+   * seat, so a raw signup count has to be passed through here before it is compared or shown.
+   */
+  public static int withPublisher(int signupSeats) {
+    return Math.max(0, signupSeats) + 1;
+  }
 
   /**
    * Statuses that hold a seat. APPLYING only exists when needConfirm is on and does not

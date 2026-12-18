@@ -63,13 +63,17 @@ public class EnrollService {
     if (now.isAfter(activity.getEnrollDeadline())) {
       throw ApiException.conflict(40901, "报名已经截止", "enrollDeadline");
     }
+    if (Objects.equals(activity.getPublisherId(), userId)) {
+      throw ApiException.conflict(40902, "你已发起该活动，无需报名", "activityId");
+    }
     UserAccount user = activityService.requireUser(userId);
+    checkCanEnroll(user);
     Signup existing = signups.findOne(activityId, userId);
     if (existing != null && !ActivityVocabulary.CANCELED.equals(existing.getStatus())
         && !ActivityVocabulary.ENROLL_REJECTED.equals(existing.getStatus())) {
       throw ApiException.conflict(40902, "你已报名该活动", "activityId");
     }
-    int occupied = signups.countSeats(activityId, ActivityVocabulary.OCCUPYING);
+    int occupied = ActivityVocabulary.withPublisher(signups.countSeats(activityId, ActivityVocabulary.OCCUPYING));
     int remain = Math.max(0, activity.getMaxNum() - occupied);
     String next;
     if (activity.isNeedConfirm()) {
@@ -83,7 +87,6 @@ public class EnrollService {
       throw ApiException.conflict(40903, "活动已满员", "remainCount");
     }
     checkConflict(userId, activity);
-    checkCanEnroll(user);
     Signup row = existing == null ? new Signup() : existing;
     row.setActivityId(activityId);
     row.setUserId(userId);
@@ -93,7 +96,7 @@ public class EnrollService {
     row.setSettleTime(null);
     row.setSigned(false);
     Signup saved = signups.save(row);
-    int usedNow = signups.countSeats(activityId, ActivityVocabulary.OCCUPYING);
+    int usedNow = ActivityVocabulary.withPublisher(signups.countSeats(activityId, ActivityVocabulary.OCCUPYING));
     return new ActivityViews.Enrolled(
         saved.getId(), saved.getStatus(), Math.max(0, activity.getMaxNum() - usedNow));
   }
@@ -114,22 +117,22 @@ public class EnrollService {
       throw ApiException.conflict(40901, "当前报名状态不能取消", "status");
     }
     LocalDateTime now = LocalDateTime.now(BeijingTime.ZONE);
-    boolean late = now.isAfter(activity.getStartTime().minusMinutes(policy.getLateCancelMinutes()));
     boolean heldSeat = ActivityVocabulary.OCCUPYING.contains(status);
+    boolean late = heldSeat && now.isAfter(activity.getStartTime().minusMinutes(policy.getLateCancelMinutes()));
     row.setStatus(ActivityVocabulary.CANCELED);
     signups.save(row);
     Long promoted = null;
     if (heldSeat) {
       promoted = promote(activity, now);
     }
-    int occupied = signups.countSeats(activityId, ActivityVocabulary.OCCUPYING);
+    int occupied = ActivityVocabulary.withPublisher(signups.countSeats(activityId, ActivityVocabulary.OCCUPYING));
     events.publishEvent(new ActivityEvents.EnrollmentCanceled(activityId, userId, late, promoted));
     return new ActivityViews.Canceled(Math.max(0, activity.getMaxNum() - occupied), promoted);
   }
 
   public ActivityViews.Page listEnrollments(long userId, String role, long activityId, int pageNum, int pageSize) {
     Activity activity = activities.findByIdAndDeletedFalse(activityId).orElseThrow(ApiException::notFound);
-    boolean admin = "ADMIN".equals(role);
+    boolean admin = "ADMIN".equals(role) || "SUPER".equals(role);
     if (!admin && !Objects.equals(activity.getPublisherId(), userId)) {
       throw ApiException.forbidden("只有发起人能看到名单", "activityId");
     }
@@ -172,7 +175,7 @@ public class EnrollService {
         if (!ActivityVocabulary.APPLYING.equals(status)) {
           throw ApiException.conflict(40901, "只有待确认的报名可以通过", "status");
         }
-        int occupied = signups.countSeats(activity.getId(), ActivityVocabulary.OCCUPYING);
+        int occupied = ActivityVocabulary.withPublisher(signups.countSeats(activity.getId(), ActivityVocabulary.OCCUPYING));
         if (occupied >= activity.getMaxNum()) {
           throw ApiException.conflict(40903, "活动已满员", "remainCount");
         }
@@ -283,7 +286,7 @@ public class EnrollService {
   private Long promote(Activity activity, LocalDateTime now) {
     List<Signup> waiting = signups.findByActivityIdAndStatus(activity.getId(), ActivityVocabulary.WAITLIST);
     for (Signup candidate : waiting) {
-      int occupied = signups.countSeats(activity.getId(), ActivityVocabulary.OCCUPYING);
+      int occupied = ActivityVocabulary.withPublisher(signups.countSeats(activity.getId(), ActivityVocabulary.OCCUPYING));
       if (occupied >= activity.getMaxNum()) {
         return null;
       }

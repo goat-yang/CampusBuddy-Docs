@@ -7,10 +7,12 @@ import ErrorBlock from "@shared/components/ErrorBlock.vue";
 import EmptyState from "@shared/components/EmptyState.vue";
 import Pager from "@shared/components/Pager.vue";
 import StatusChip from "@shared/components/StatusChip.vue";
-import { enrollApi, userApi } from "@shared/api/endpoints.js";
+import { activityApi, enrollApi, userApi } from "@shared/api/endpoints.js";
 import { codeText, enrollStatusMeta, formatDateTime, formatRange } from "@shared/utils/format.js";
+import { useAuthStore } from "@shared/stores/auth.js";
 import { useToastStore } from "@shared/stores/toast.js";
 
+const auth = useAuthStore();
 const toast = useToastStore();
 
 const list = ref([]);
@@ -44,6 +46,41 @@ function grouped(id) {
     approved: rows.filter((row) => row.status === "APPROVED"),
     closed: rows.filter((row) => !["APPLYING", "APPROVED"].includes(row.status))
   };
+}
+
+async function downloadRoster(item) {
+  try {
+    const data = await activityApi.roster(item.id);
+    const blob = new Blob([data.csv || ""], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `roster-${item.id}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    toast.error(err.message || "导出失败");
+  }
+}
+
+async function requestPin(item) {
+  try {
+    await activityApi.pin(item.id);
+    toast.success("已提交置顶申请，推荐排序不会因此自动改变");
+  } catch (err) {
+    toast.error(err.message || "申请失败");
+  }
+}
+
+async function removeDraft(item) {
+  if (!window.confirm(`删除「${item.title}」？删除后不能恢复。`)) return;
+  try {
+    await activityApi.remove(item.id);
+    toast.success("已删除");
+    await load(pageNum.value);
+  } catch (err) {
+    toast.error(err.message || "删除失败");
+  }
 }
 
 async function load(page = pageNum.value) {
@@ -171,18 +208,37 @@ onMounted(() => load(1));
               <div class="pub-meta">
                 <StatusChip :status="item.status" />
                 <span class="muted small">{{ formatRange(item.startTime, item.endTime) }}</span>
-                <span class="muted small mono-nums">{{ item.enrollNum }}/{{ item.maxNum }} 人</span>
+                <span class="muted small mono-nums">{{ item.enrollNum }}/{{ item.maxNum }} 人（含你）</span>
               </div>
             </div>
-            <button class="btn btn-ghost btn-sm" type="button" @click="toggleExpand(item)">
-              {{ expandedId === item.id ? "收起名单" : "管理名单" }}
-            </button>
+            <div class="pub-actions">
+              <button class="btn btn-ghost btn-sm" type="button" @click="downloadRoster(item)">导出名单</button>
+              <button
+                v-if="auth.role === 'CLUB'"
+                class="btn btn-ghost btn-sm"
+                type="button"
+                @click="requestPin(item)"
+              >
+                申请置顶
+              </button>
+              <button
+                v-if="item.status === 'DRAFT' || item.status === 'REJECTED'"
+                class="btn btn-ghost btn-sm"
+                type="button"
+                @click="removeDraft(item)"
+              >
+                删除
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" @click="toggleExpand(item)">
+                {{ expandedId === item.id ? "收起名单" : "管理名单" }}
+              </button>
+            </div>
           </div>
 
           <div v-if="expandedId === item.id" class="drawer">
             <div class="drawer-top">
               <span class="muted small">
-                签到码 <strong class="mono-nums">{{ String(item.id).slice(-4) }}</strong>，到场同学报给发起人即可
+                签到码 <strong class="mono-nums">{{ String(item.id).slice(-4) }}</strong>，到场同学报给发起人即可。人数含你自己，下面的已通过是另外报名的同学。
               </span>
               <span class="muted small">报名截止 {{ formatDateTime(item.enrollDeadline) }}</span>
             </div>
@@ -357,6 +413,15 @@ onMounted(() => load(1));
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+}
+
+.pub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .pub-title {

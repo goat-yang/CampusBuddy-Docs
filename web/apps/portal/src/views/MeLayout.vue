@@ -13,6 +13,7 @@ const navs = [
   { to: "/me/enrollments", label: "我的报名" },
   { to: "/me/published", label: "我的发布" },
   { to: "/me/favorites", label: "我的收藏" },
+  { to: "/me/footprints", label: "浏览足迹" },
   { to: "/me/notifications", label: "消息中心" }
 ];
 

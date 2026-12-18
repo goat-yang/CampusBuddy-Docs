@@ -74,9 +74,9 @@ class EnrollApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value(0))
         .andExpect(jsonPath("$.data.status").value("APPROVED"))
-        .andExpect(jsonPath("$.data.remainCount").value(7));
+        .andExpect(jsonPath("$.data.remainCount").value(6));
     mockMvc.perform(get("/api/v1/activities/" + id).header("Authorization", support.bearer(bob)))
-        .andExpect(jsonPath("$.data.enrollNum").value(1))
+        .andExpect(jsonPath("$.data.enrollNum").value(2))
         .andExpect(jsonPath("$.data.myEnrollmentStatus").value("APPROVED"));
   }
 
@@ -99,7 +99,6 @@ class EnrollApiTest {
     row.setAllowWaitlist(false);
     activities.save(row);
     enroll(support.user(100), id).andExpect(status().isOk());
-    enroll(support.user(100), id).andExpect(status().isOk());
     enroll(support.user(100), id)
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value(40903))
@@ -108,7 +107,7 @@ class EnrollApiTest {
 
   @Test
   void waitlistPromotesTheEarliestWaiterOnCancel() throws Exception {
-    long id = activity(2, 2, false);
+    long id = activity(2, 3, false);
     UserAccount bob = support.user(100);
     UserAccount carol = support.user(100);
     UserAccount dave = support.user(100);
@@ -151,7 +150,7 @@ class EnrollApiTest {
     MvcResult result = enroll(bob, id)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("APPLYING"))
-        .andExpect(jsonPath("$.data.remainCount").value(8))
+        .andExpect(jsonPath("$.data.remainCount").value(7))
         .andReturn();
     int enrollmentId = JsonPath.read(result.getResponse().getContentAsString(), "$.data.enrollmentId");
     // A stranger cannot see the roster.
@@ -172,7 +171,7 @@ class EnrollApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.status").value("APPROVED"));
     mockMvc.perform(get("/api/v1/activities/" + id).header("Authorization", support.bearer(host)))
-        .andExpect(jsonPath("$.data.remainCount").value(7));
+        .andExpect(jsonPath("$.data.remainCount").value(6));
   }
 
   @Test
@@ -301,8 +300,8 @@ class EnrollApiTest {
 
   @Test
   void oneSeatOneWinnerUnderConcurrency() throws Exception {
-    long id = activity(2, 3, false);
-    // Two of the three seats are already taken, so exactly one seat is left.
+    long id = activity(2, 4, false);
+    // The publisher holds one seat and two signups are in, so exactly one seat is left.
     enroll(support.user(100), id).andExpect(status().isOk());
     enroll(support.user(100), id).andExpect(status().isOk());
     int contenders = 20;

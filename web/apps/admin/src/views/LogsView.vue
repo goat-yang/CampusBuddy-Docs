@@ -7,6 +7,29 @@ import Pager from "@shared/components/Pager.vue";
 import { adminApi } from "@shared/api/endpoints.js";
 import { formatDateTime } from "@shared/utils/format.js";
 
+const MODULE_LABEL = {
+  ACTIVITY: "活动审核",
+  USER: "用户",
+  REPORT: "举报"
+};
+
+const ACTION_LABEL = {
+  AUDIT_PASS: "通过",
+  AUDIT_REJECT: "驳回",
+  STATUS: "调整状态",
+  CREDIT: "调整信用分",
+  CONFIRM: "确认举报",
+  DENY: "驳回举报"
+};
+
+function moduleText(value) {
+  return MODULE_LABEL[value] || value || "";
+}
+
+function actionText(value) {
+  return ACTION_LABEL[value] || value || "";
+}
+
 const list = ref([]);
 const total = ref(0);
 const pageNum = ref(1);
@@ -62,10 +85,10 @@ onMounted(() => load(1));
           <tbody>
             <tr v-for="(log, index) in list" :key="`${log.createTime}-${index}`">
               <td class="mono-nums">{{ formatDateTime(log.createTime) }}</td>
-              <td class="mono-nums">{{ log.adminId }}</td>
-              <td>{{ log.module }}</td>
-              <td>{{ log.action }}</td>
-              <td>{{ log.target }}</td>
+              <td>{{ log.adminName || log.adminId }}</td>
+              <td>{{ moduleText(log.module) }}</td>
+              <td>{{ actionText(log.action) }}</td>
+              <td>{{ log.targetText || log.target }}</td>
               <td class="mono-nums muted">{{ log.ip }}</td>
             </tr>
           </tbody>

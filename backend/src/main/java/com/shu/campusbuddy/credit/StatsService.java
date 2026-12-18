@@ -73,8 +73,45 @@ public class StatsService {
         count(
             "select count(*) from t_activity where deleted = false and activity_status in "
                 + in(GROUPED_STATUSES));
+    LocalDateTime last7 = from.minusDays(6);
+    LocalDateTime last30 = from.minusDays(29);
+    long last7Activities = countBetweenActivity(last7, to);
+    long last30Activities = countBetweenActivity(last30, to);
+    long last7Enrolls = countBetweenSignup(last7, to);
+    long last30Enrolls = countBetweenSignup(last30, to);
     return new CreditViews.Overview(
-        users, dau, todayActivities, todayEnrolls, ratio(grouped, published), recoCvr());
+        users,
+        dau,
+        todayActivities,
+        todayEnrolls,
+        ratio(grouped, published),
+        recoCvr(),
+        last7Activities,
+        last30Activities,
+        last7Enrolls,
+        last30Enrolls,
+        eventCount("EXPOSE"),
+        eventCount("CLICK"),
+        count("select count(*) from t_browse_log"));
+  }
+
+  private long eventCount(String type) {
+    try {
+      return count("select count(*) from t_reco_event where event_type = ?", type);
+    } catch (DataAccessException ex) {
+      return 0L;
+    }
+  }
+
+  private long countBetweenActivity(LocalDateTime from, LocalDateTime to) {
+    return count(
+        "select count(*) from t_activity where deleted = false and create_time >= ? and create_time < ?",
+        from,
+        to);
+  }
+
+  private long countBetweenSignup(LocalDateTime from, LocalDateTime to) {
+    return count("select count(*) from t_signup where signup_time >= ? and signup_time < ?", from, to);
   }
 
   public List<CreditViews.TypeStat> activityType() {

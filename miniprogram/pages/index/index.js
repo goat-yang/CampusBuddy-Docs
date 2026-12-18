@@ -1,7 +1,7 @@
 const request = require('../../api/request.js');
 
-const TYPE_VALUES = ['ALL', 'MEAL', 'SPORT', 'STUDY', 'TRIP', 'CONTEST', 'FUN', 'OTHER'];
-const TYPE_LABELS = ['全部类型', '拼饭', '运动', '自习', '出行', '竞赛', '娱乐', '其他'];
+const TYPE_VALUES = ['ALL', 'MEAL', 'SPORT', 'STUDY', 'TRIP', 'CONTEST', 'FUN', 'LECTURE', 'CLUB', 'GAME', 'MUSIC', 'VOLUNTEER', 'OTHER'];
+const TYPE_LABELS = ['全部类型', '拼饭', '运动', '自习', '出行', '竞赛', '娱乐', '讲座', '社团', '游戏', '音乐', '志愿', '其他'];
 const CAMPUS_VALUES = ['ALL', 'BAOSHAN', 'YANCHANG', 'JIADING'];
 const CAMPUS_LABELS = ['全部校区', '宝山', '延长', '嘉定'];
 const SORT_VALUES = ['time', 'hot', 'credit', 'distance'];
@@ -95,8 +95,12 @@ Page({
   },
 
   loadUnread: function () {
+    if (!wx.getStorageSync('accessToken')) {
+      this.setData({ unreadCount: 0 });
+      return;
+    }
     const self = this;
-    request.get('/notifications', { pageNum: 1, pageSize: 1 }, { silent: true }).then(function (page) {
+    request.get('/notifications', { pageNum: 1, pageSize: 1 }, { silent: true, redirectOn401: false }).then(function (page) {
       self.setData({ unreadCount: page && page.unreadCount ? page.unreadCount : 0 });
     }).catch(function () {});
   },
@@ -125,6 +129,11 @@ Page({
     this.fetchSeq = seq;
     this.setData({ loadingMore: append });
     const self = this;
+    // 未登录时推荐接口不可用，退化为公开热榜（不跳登录页）。
+    if (isReco && !wx.getStorageSync('accessToken')) {
+      this.loadHot();
+      return;
+    }
     let promise;
     if (isReco) {
       promise = request.get('/reco/for-you', { scene: 'home', pageNum: pageNum, pageSize: 10 });
@@ -153,7 +162,12 @@ Page({
         hasMore: list.length >= pageSize && (total === null || merged.length < total),
         loadingMore: false
       });
+      if (!append) self.track(list, 'EXPOSE', isReco ? 'home' : 'search');
     }).catch(function () {
+      if (isReco) {
+        self.loadHot();
+        return;
+      }
       if (seq !== self.fetchSeq) return;
       self.setData({
         activities: append ? self.data.activities : [],
@@ -178,6 +192,48 @@ Page({
     );
   },
 
+  loadHot: function () {
+    const self = this;
+    request.get('/activities/hot', { pageSize: 10 }, { redirectOn401: false }).then(function (page) {
+      self.showFeed((page && page.list) || [], false, '按热度排序', false);
+    }).catch(function () {
+      self.setData({ activities: [], isReco: false, sectionTitle: '按热度排序', showDegraded: false });
+    });
+  },
+
+  showFeed: function (list, reco, title, degraded) {
+    this.setData({
+      activities: list,
+      isReco: reco,
+      sectionTitle: title,
+      degraded: degraded,
+      showDegraded: degraded
+    });
+    this.track(list, 'EXPOSE', reco ? 'home' : 'search');
+  },
+
+  // 曝光/点击埋点：契约 POST /reco/event，失败静默，不影响主流程。
+  track: function (list, eventType, scene) {
+    if (!list || !list.length) return;
+    const batchId = request.uuid();
+    list.forEach(function (item, position) {
+      if (!item || !item.id) return;
+      request.request({
+        url: '/reco/event',
+        method: 'POST',
+        silent: true,
+        redirectOn401: false,
+        data: {
+          batchId: batchId,
+          activityId: item.id,
+          eventType: eventType,
+          position: position,
+          scene: scene
+        }
+      }).catch(function () {});
+    });
+  },
+
   reset: function () {
     this.setData({
       keyword: '',
@@ -199,6 +255,8 @@ Page({
   },
 
   goDetail: function (e) {
-    wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + e.detail.id });
+    const id = e.detail.id;
+    this.track([{ id: id }], 'CLICK', this.data.isReco ? 'home' : 'search');
+    wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + id });
   }
 });

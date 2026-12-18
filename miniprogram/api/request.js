@@ -149,20 +149,28 @@ function request(options) {
         noteServerDate(res.header);
         const body = res.data || {};
         const unauthorized = res.statusCode === 401 || body.code === 40100;
-
-        // 还有 refreshToken 且没重试过：续期后重放原请求，用户无感。
-        if (unauthorized && !opts._retried && wx.getStorageSync('refreshToken')) {
-          refreshTokens().then(function () {
-            return request(Object.assign({}, opts, { _retried: true }));
-          }).then(resolve).catch(function (err) {
-            redirectToLogin();
-            reject(err);
-          });
-          return;
-        }
-
-        // 续期失败 / 没有 refreshToken：清栈跳登录，并带上原页面地址。
         if (unauthorized) {
+          // 公开页浏览（redirectOn401:false）不续期、不跳登录，只清 token 后静默失败。
+          if (opts.redirectOn401 === false) {
+            wx.removeStorageSync('accessToken');
+            if (typeof getApp === 'function') {
+              const app = getApp();
+              if (app && app.globalData) app.globalData.token = '';
+            }
+            reject(body);
+            return;
+          }
+          // 还有 refreshToken 且没重试过：续期后重放原请求，用户无感。
+          if (!opts._retried && wx.getStorageSync('refreshToken')) {
+            refreshTokens().then(function () {
+              return request(Object.assign({}, opts, { _retried: true }));
+            }).then(resolve).catch(function (err) {
+              redirectToLogin();
+              reject(err);
+            });
+            return;
+          }
+          // 续期失败 / 没有 refreshToken：清栈跳登录，并带上原页面地址。
           redirectToLogin();
           reject(body);
           return;

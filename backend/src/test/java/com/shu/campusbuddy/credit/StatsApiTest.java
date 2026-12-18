@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.shu.campusbuddy.activity.ActivityVocabulary;
 import com.shu.campusbuddy.auth.JwtService;
 import com.shu.campusbuddy.auth.UserAccount;
 import com.shu.campusbuddy.auth.UserRepository;
@@ -80,7 +81,7 @@ class StatsApiTest {
             .getResponse()
             .getContentAsString(StandardCharsets.UTF_8);
     List<Map<String, Object>> rows = JsonPath.read(json, "$.data");
-    assertEquals(7, rows.size());
+    assertEquals(ActivityVocabulary.TYPES.size(), rows.size());
     Map<String, Object> sport =
         rows.stream().filter(row -> "SPORT".equals(row.get("type"))).findFirst().orElseThrow();
     assertEquals(1, ((Number) sport.get("publishCount")).intValue());
