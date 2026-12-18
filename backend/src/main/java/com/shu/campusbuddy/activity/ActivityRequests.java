@@ -22,6 +22,7 @@ final class ActivityRequests {
     public Integer maxNum;
     public List<String> imageUrls;
     public Boolean needConfirm;
+    public Boolean allowWaitlist;
     public String status;
   }
 

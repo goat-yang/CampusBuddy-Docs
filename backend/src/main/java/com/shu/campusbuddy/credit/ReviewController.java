@@ -62,7 +62,7 @@ public class ReviewController {
       @PathVariable String id,
       @RequestParam(required = false) String pageNum,
       @RequestParam(required = false) String pageSize) {
-    AuthContext.require();
+    AuthContext.find();
     return CreditHttp.noStore(
         ApiResponse.ok(
             reviews.list(

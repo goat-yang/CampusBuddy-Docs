@@ -70,6 +70,9 @@ public class Activity {
   @Column(name = "allow_waitlist", nullable = false)
   private boolean allowWaitlist = true;
 
+  @Column(name = "pin_requested", nullable = false)
+  private boolean pinRequested;
+
   @Column(name = "activity_status", nullable = false, length = 16)
   private String status;
 
@@ -231,6 +234,14 @@ public class Activity {
 
   public void setAllowWaitlist(boolean allowWaitlist) {
     this.allowWaitlist = allowWaitlist;
+  }
+
+  public boolean isPinRequested() {
+    return pinRequested;
+  }
+
+  public void setPinRequested(boolean pinRequested) {
+    this.pinRequested = pinRequested;
   }
 
   public String getStatus() {

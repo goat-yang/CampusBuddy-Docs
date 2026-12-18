@@ -41,7 +41,7 @@ public class ActivityLifecycle {
     for (Activity activity :
         activities.findOpen(
             ActivityVocabulary.PUBLIC_STATUSES, now, now.plusYears(5), org.springframework.data.domain.Pageable.unpaged())) {
-      int seated = signups.countSeats(activity.getId(), ActivityVocabulary.OCCUPYING);
+      int seated = ActivityVocabulary.withPublisher(signups.countSeats(activity.getId(), ActivityVocabulary.OCCUPYING));
       if (ActivityVocabulary.SIGNUP.equals(activity.getStatus()) && seated >= activity.getMinNum()) {
         activity.setStatus(ActivityVocabulary.GROUPED);
         activities.save(activity);

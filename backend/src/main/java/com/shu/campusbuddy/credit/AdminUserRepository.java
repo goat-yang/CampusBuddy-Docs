@@ -16,11 +16,13 @@ public interface AdminUserRepository extends JpaRepository<UserAccount, Long> {
   @Query(
       value =
           "select u from UserAccount u where u.deleted = false"
+              + " and u.role <> 'ADMIN'"
               + " and (:nickname = '' or lower(u.nickname) like :nicknameLike)"
               + " and (:college = '' or lower(u.college) like :collegeLike)"
               + " and u.creditScore >= :creditMin and u.creditScore <= :creditMax",
       countQuery =
           "select count(u) from UserAccount u where u.deleted = false"
+              + " and u.role <> 'ADMIN'"
               + " and (:nickname = '' or lower(u.nickname) like :nicknameLike)"
               + " and (:college = '' or lower(u.college) like :collegeLike)"
               + " and u.creditScore >= :creditMin and u.creditScore <= :creditMax")

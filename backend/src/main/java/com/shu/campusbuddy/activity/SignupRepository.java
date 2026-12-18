@@ -15,10 +15,14 @@ public interface SignupRepository extends JpaRepository<Signup, Long> {
 
   List<Signup> findByActivityIdAndStatus(Long activityId, String status);
 
+  List<Signup> findByActivityIdAndStatusIn(Long activityId, Collection<String> statuses);
+
   @Query("select s from Signup s where s.activityId = :activityId and s.userId = :userId")
   Signup findOne(@Param("activityId") Long activityId, @Param("userId") Long userId);
 
   long countByActivityIdAndStatusIn(Long activityId, Collection<String> statuses);
+
+  long countByUserIdAndStatus(Long userId, String status);
 
   @Query(
       "select count(s) from Signup s where s.activityId = :activityId and s.status in :statuses")

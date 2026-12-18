@@ -27,12 +27,28 @@ public class AccessInterceptor implements HandlerInterceptor {
       return true;
     }
     CurrentUser user = AuthContext.require();
-    if (role != null && !role.value().equals(user.role())) {
+    if (role != null && !permitted(role.value(), user.role())) {
       throw ApiException.forbidden("无权访问", "role");
     }
     if (campus != null && !user.campusBound()) {
       throw ApiException.forbidden("未绑定学号，请先绑定学号后再报名或发布", "campusId");
     }
     return true;
+  }
+
+  /** 现有管理员仍是 ADMIN。新的超级管理员用 SUPER，和 ADMIN 进同一批后台接口。 */
+  private static boolean permitted(String[] allowed, String actual) {
+    if (actual == null) {
+      return false;
+    }
+    for (String item : allowed) {
+      if (item.equals(actual)) {
+        return true;
+      }
+      if ("ADMIN".equals(item) && "SUPER".equals(actual)) {
+        return true;
+      }
+    }
+    return false;
   }
 }

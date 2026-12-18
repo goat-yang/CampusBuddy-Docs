@@ -64,7 +64,7 @@ class CreditAssembler {
     for (Activity activity : activities) {
       ActivityViews.ActorBrief publisher = actors.get(activity.getPublisherId());
       List<String> urls = imageUrls.getOrDefault(activity.getId(), List.of());
-      int occupied = seated.getOrDefault(activity.getId(), 0);
+      int occupied = ActivityVocabulary.withPublisher(seated.getOrDefault(activity.getId(), 0));
       out.add(
           new ActivityViews.Detail(
               activity.getId(),
@@ -89,7 +89,9 @@ class CreditAssembler {
               publisher,
               null,
               waiting.getOrDefault(activity.getId(), 0),
-              activity.isNeedConfirm()));
+              activity.isNeedConfirm(),
+              activity.isAllowWaitlist(),
+              activity.isPinRequested()));
     }
     return out;
   }

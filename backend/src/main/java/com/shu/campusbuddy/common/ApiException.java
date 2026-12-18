@@ -49,6 +49,12 @@ public class ApiException extends RuntimeException {
     return new ApiException(429, 42900, "验证码发送过于频繁，请 60 秒后重试", "otp", true, seconds);
   }
 
+  /** Same 42900 as other limits, with a message that names the real limit. */
+  public static ApiException limited(String field, String message, long retryAfterSec) {
+    int seconds = (int) Math.max(1, retryAfterSec);
+    return new ApiException(429, 42900, message, field, true, seconds);
+  }
+
   public static ApiException system(String message) {
     return new ApiException(500, 50000, message, null, false, null);
   }

@@ -47,6 +47,12 @@ public class Report {
   @Column(name = "handler_id")
   private Long handlerId;
 
+  @Column(name = "claim_admin_id")
+  private Long claimAdminId;
+
+  @Column(name = "claim_time")
+  private LocalDateTime claimTime;
+
   @Column(nullable = false)
   private boolean deleted;
 
@@ -125,6 +131,10 @@ public class Report {
     this.evidenceUrls = evidenceUrls;
   }
 
+  public boolean isClosed() {
+    return "HANDLED".equals(status) || "CONFIRMED".equals(status) || "DENIED".equals(status);
+  }
+
   public String getStatus() {
     return status;
   }
@@ -147,6 +157,22 @@ public class Report {
 
   public void setHandlerId(Long handlerId) {
     this.handlerId = handlerId;
+  }
+
+  public Long getClaimAdminId() {
+    return claimAdminId;
+  }
+
+  public void setClaimAdminId(Long claimAdminId) {
+    this.claimAdminId = claimAdminId;
+  }
+
+  public LocalDateTime getClaimTime() {
+    return claimTime;
+  }
+
+  public void setClaimTime(LocalDateTime claimTime) {
+    this.claimTime = claimTime;
   }
 
   public boolean isDeleted() {

@@ -70,6 +70,14 @@ public class ReportService {
   }
 
   static CreditViews.ReportView view(Report row) {
+    java.time.LocalDateTime created = row.getCreateTime();
+    java.time.LocalDateTime due = created == null ? null : created.plusHours(24);
+    java.time.LocalDateTime now = java.time.LocalDateTime.now(com.shu.campusbuddy.common.BeijingTime.ZONE);
+    boolean handled = row.isClosed();
+    Long minutes = null;
+    if (handled && created != null && row.getUpdateTime() != null) {
+      minutes = java.time.Duration.between(created, row.getUpdateTime()).toMinutes();
+    }
     return new CreditViews.ReportView(
         row.getId(),
         row.getTargetType(),
@@ -77,7 +85,11 @@ public class ReportService {
         row.getReasonType(),
         row.getStatus(),
         row.getResult(),
-        CreditViews.time(row.getCreateTime()));
+        CreditViews.time(created),
+        CreditViews.time(due),
+        !handled && due != null && now.isAfter(due),
+        row.getClaimAdminId() != null,
+        minutes);
   }
 
   private void requireTarget(String targetType, long targetId) {

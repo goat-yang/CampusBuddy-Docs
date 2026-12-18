@@ -59,4 +59,12 @@ public class InterestTag {
   public boolean isDeleted() {
     return deleted;
   }
+
+  public static InterestTag create(String name, String category) {
+    InterestTag tag = new InterestTag();
+    tag.name = name;
+    tag.category = category;
+    tag.deleted = false;
+    return tag;
+  }
 }
