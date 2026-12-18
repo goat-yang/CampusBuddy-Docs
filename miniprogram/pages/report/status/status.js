@@ -40,6 +40,7 @@ Page({
     wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + report.targetId });
   },
   goNotifications: function () {
-    wx.navigateTo({ url: '/pages/message/message' });
+    // 消息页是 tabBar 页面，必须用 switchTab；navigateTo 会静默失败（表现为按钮点了没反应）。
+    wx.switchTab({ url: '/pages/message/message' });
   }
 });

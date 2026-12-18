@@ -124,10 +124,10 @@
       </view>
       <view wx:if="{{formErrors.tags}}" class="field-error">{{formErrors.tags}}</view>
     </view>
-    <view class="field-label">图片（选填，最多 3 张，jpg/png ≤ 2MB）</view>
+    <view class="field-label">图片（选填，最多 3 张，jpg/png ≤ 8MB）</view>
     <view class="image-grid">
       <view wx:for="{{form.imageUrls}}" wx:key="*this" class="image-item">
-        <image src="{{item}}" mode="aspectFill" class="image-thumb" />
+        <image src="{{imageDisplayUrls[index]}}" mode="aspectFill" class="image-thumb" />
         <view class="image-remove" data-index="{{index}}" bindtap="removeImage">×</view>
       </view>
       <view wx:if="{{form.imageUrls.length < 3}}" class="image-add" bindtap="pickImage">＋</view>

@@ -1,6 +1,11 @@
 <view class="page" wx:if="{{detail}}">
   <view class="card">
-    <view class="cover">活动封面</view>
+    <swiper wx:if="{{imageDisplayUrls.length}}" class="cover-swiper" indicator-dots="{{imageDisplayUrls.length > 1}}" indicator-color="rgba(255,255,255,0.5)" indicator-active-color="#ffffff">
+      <swiper-item wx:for="{{imageDisplayUrls}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" class="cover-img" />
+      </swiper-item>
+    </swiper>
+    <view wx:else class="cover">活动封面</view>
     <view class="row between head">
       <text class="title">{{detail.title}}</text>
       <text class="status">{{statusText}}</text>

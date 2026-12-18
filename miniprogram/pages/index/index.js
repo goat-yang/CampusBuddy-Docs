@@ -254,6 +254,19 @@ Page({
     wx.switchTab({ url: '/pages/message/message' });
   },
 
+  // 首页“全部活动”入口：进入独立的全量列表页（网页端“发现活动”），带上当前筛选延续体验。
+  goAllActivities: function () {
+    const d = this.data;
+    const params = [];
+    const type = TYPE_VALUES[d.typeIndex];
+    if (type && type !== 'ALL') params.push('type=' + type);
+    const campus = d.campusTouched ? CAMPUS_VALUES[d.campusIndex] : 'ALL';
+    if (campus && campus !== 'ALL') params.push('campus=' + campus);
+    const keyword = (d.keyword || '').trim();
+    if (keyword) params.push('keyword=' + encodeURIComponent(keyword));
+    wx.navigateTo({ url: '/pages/activities/activities' + (params.length ? '?' + params.join('&') : '') });
+  },
+
   goDetail: function (e) {
     const id = e.detail.id;
     this.track([{ id: id }], 'CLICK', this.data.isReco ? 'home' : 'search');

@@ -207,49 +207,75 @@ function write(method, url, data, options) {
 
 // 文件上传：契约 POST /files/image 是 multipart，字段名为 file，必须带 Idempotency-Key。
 // wx.uploadFile 的响应是字符串，这里按请求层同一规则解析：HTTP 200 且 code===0 才算成功。
+// 与主请求层一致：401 先用 refreshToken 续期再重传一次，复用同一幂等键。
 function upload(url, filePath, options) {
   const opts = options || {};
-  const token = wx.getStorageSync('accessToken');
-  const header = {};
-  if (token) header.Authorization = 'Bearer ' + token;
   const idempotencyKey = opts.idempotencyKey || uuid();
-  header['Idempotency-Key'] = idempotencyKey;
-  return new Promise(function (resolve, reject) {
-    wx.uploadFile({
-      url: config.BASE_URL + url,
-      filePath: filePath,
-      name: 'file',
-      header: header,
-      success: function (res) {
-        let body = {};
-        try {
-          body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
-        } catch (e) {
-          body = {};
-        }
-        if (res.statusCode === 401 || body.code === 40100) {
-          redirectToLogin();
-          reject(body);
-          return;
-        }
-        if (res.statusCode === 200 && body.code === 0) {
-          resolve(body.data);
-          return;
-        }
-        if (!opts.silent) {
-          wx.showToast({
-            title: CODE_MESSAGE[body.code] || body.message || '上传失败',
-            icon: 'none'
+  // 用闭包标记是否续期重试过，重试时沿用同一个幂等键。
+  let retried = false;
+
+  function doUpload() {
+    const token = wx.getStorageSync('accessToken');
+    const header = {};
+    if (token) header.Authorization = 'Bearer ' + token;
+    header['Idempotency-Key'] = idempotencyKey;
+    return new Promise(function (resolve, reject) {
+      wx.uploadFile({
+        url: config.BASE_URL + url,
+        filePath: filePath,
+        name: 'file',
+        header: header,
+        success: function (res) {
+          let body = {};
+          try {
+            body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+          } catch (e) {
+            body = {};
+          }
+          if (res.statusCode === 401 || body.code === 40100) {
+            if (!retried && wx.getStorageSync('refreshToken')) {
+              retried = true;
+              refreshTokens().then(function () {
+                return doUpload();
+              }).then(resolve).catch(function (err) {
+                redirectToLogin();
+                reject(err);
+              });
+              return;
+            }
+            redirectToLogin();
+            reject(body);
+            return;
+          }
+          if (res.statusCode === 200 && body.code === 0) {
+            resolve(body.data);
+            return;
+          }
+          // 带上 HTTP 状态码和后端原文，避免 502/413 等非业务错误被通用文案吞掉。
+          const detail = Object.assign({}, body, {
+            statusCode: res.statusCode,
+            rawMessage: body.message || ''
           });
+          if (!opts.silent) {
+            wx.showToast({
+              title: CODE_MESSAGE[body.code] || body.message || ('上传失败 HTTP ' + res.statusCode),
+              icon: 'none'
+            });
+          }
+          reject(detail);
+        },
+        fail: function (err) {
+          const errMsg = (err && err.errMsg) || '未知网络错误';
+          const detail = { code: 50000, message: 'network error: ' + errMsg, errMsg: errMsg };
+          if (!opts.silent) {
+            wx.showToast({ title: '网络异常，上传失败', icon: 'none' });
+          }
+          reject(detail);
         }
-        reject(body);
-      },
-      fail: function () {
-        wx.showToast({ title: '网络异常，上传失败', icon: 'none' });
-        reject({ code: 50000, message: 'network error' });
-      }
+      });
     });
-  });
+  }
+  return doUpload();
 }
 
 module.exports = {

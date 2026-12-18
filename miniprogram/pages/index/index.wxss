@@ -5,6 +5,18 @@
   padding: 6rpx 4rpx 18rpx;
 }
 
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.view-all {
+  font-size: 24rpx;
+  font-weight: 400;
+  color: #185fa5;
+}
+
 .campus {
   font-size: 30rpx;
   font-weight: 500;

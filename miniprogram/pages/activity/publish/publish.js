@@ -1,5 +1,36 @@
 const request = require('../../../api/request.js');
 const labels = require('../../../api/labels.js');
+const config = require('../../../config.js');
+
+// 后端只接受 jpg/png，且 wx.chooseMedia 在 iOS 拍照时可能给出 heic 等临时文件。
+// 无扩展名的微信临时路径（wxfile://tmp_xxx）放行，交给后端做最终校验。
+function imageExtension(filePath) {
+  const clean = String(filePath || '').split('?')[0];
+  const match = clean.match(/\.([a-zA-Z0-9]+)$/);
+  return match ? match[1].toLowerCase() : '';
+}
+
+// 表单初始值：提交完成后重置复用，避免表单字段在多处重复定义而遗漏。
+function createForm() {
+  return {
+    title: '',
+    type: 'SPORT',
+    description: '',
+    campus: 'BAOSHAN',
+    place: '',
+    placeNote: '',
+    startTime: '',
+    endTime: '',
+    enrollDeadline: '',
+    minNum: 3,
+    maxNum: 6,
+    needConfirm: false,
+    allowWaitlist: true,
+    imageUrls: [],
+    tagIds: [],
+    status: 'PENDING'
+  };
+}
 
 function pad(n) {
   return n < 10 ? '0' + n : '' + n;
@@ -66,24 +97,7 @@ Page({
     campusLabels: ['宝山', '延长', '嘉定'],
     typeIndex: 0,
     campusIndex: 0,
-    form: {
-      title: '',
-      type: 'SPORT',
-      description: '',
-      campus: 'BAOSHAN',
-      place: '',
-      placeNote: '',
-      startTime: '',
-      endTime: '',
-      enrollDeadline: '',
-      minNum: 3,
-      maxNum: 6,
-      needConfirm: false,
-      allowWaitlist: true,
-      imageUrls: [],
-      tagIds: [],
-      status: 'PENDING'
-    },
+    form: createForm(),
     // 标签按活动类型联动，仅展示当前类型（默认 SPORT）对应的标签；id 与后端种子数据一致。
     tagOptions: makeTagOptions('SPORT'),
     // 自定义标签：网页端 POST /tags 解析（重名复用、新名建 OTHER 类），不属于任何预设类型，切换类型时保留。
@@ -93,13 +107,47 @@ Page({
     selectedTagNames: '',
     submitted: false,
     submitting: false,
-    uploading: false
+    uploading: false,
+    // 后端返回的是相对路径 /files/xxx.jpg，展示用拼好域名的完整 URL；提交仍用 form.imageUrls 的相对路径。
+    imageDisplayUrls: []
   },
   onLoad: function () {
     // 若此前请求已记录服务端时间，进页面时同步日期下限。
     const day = today();
     // date picker 的 value 传空串在部分基础库会导致滚动回弹/无法停留，给合法占位。
     this.setData({ todayDate: day, deadlineDateValue: day });
+  },
+  onShow: function () {
+    // 提交成功后若用户没点「完成」而是直接切 tab 离开，再次进入时也要开新表单。
+    if (this.data.submitted) this.resetForm();
+  },
+  // 发布页是 tabBar 页面，切换 tab 不会销毁实例，需显式清空所有草稿状态。
+  resetForm: function () {
+    const day = today();
+    this.setData({
+      current: 0,
+      todayDate: day,
+      startDate: '',
+      startTimeOfDay: '',
+      endDate: '',
+      endTimeOfDay: '',
+      deadlineDate: '',
+      deadlineDateValue: day,
+      deadlineTimeOfDay: '',
+      formErrors: {},
+      typeIndex: 0,
+      campusIndex: 0,
+      form: createForm(),
+      tagOptions: makeTagOptions('SPORT'),
+      extraTags: [],
+      customName: '',
+      addingTag: false,
+      selectedTagNames: '',
+      submitted: false,
+      submitting: false,
+      uploading: false,
+      imageDisplayUrls: []
+    });
   },
   onInput: function (e) {
     const field = e.currentTarget.dataset.field;
@@ -351,31 +399,70 @@ Page({
           return f.fileType !== 'video';
         });
         if (!files.length) return;
-        let invalid = false;
+        // 与后端 ImageStorage / 网页端一致：只接受 jpg/png，最大 8MB。
+        const allowed = ['jpg', 'jpeg', 'png'];
+        let badType = false;
+        let tooLarge = false;
         files.forEach(function (f) {
-          if (f.size > 2 * 1024 * 1024) invalid = true;
+          const ext = imageExtension(f.tempFilePath);
+          if (ext && allowed.indexOf(ext) < 0) badType = true;
+          if (f.size > 8 * 1024 * 1024) tooLarge = true;
         });
-        if (invalid) {
-          wx.showToast({ title: '图片不能超过 2MB', icon: 'none' });
+        if (badType) {
+          wx.showToast({ title: '仅支持 JPG 或 PNG 格式', icon: 'none' });
+          return;
+        }
+        if (tooLarge) {
+          wx.showToast({ title: '图片不能超过 8MB', icon: 'none' });
           return;
         }
         self.setData({ uploading: true });
-        const urls = [];
+        // 按选择顺序归位，避免并发上传返回先后打乱封面顺序（第一张是封面）。
+        const results = new Array(files.length);
         let failed = false;
+        let firstError = '';
+        let pending = files.length;
+        // 把后端返回的具体原因透传出来，避免只显示笼统的"上传失败"看不到症结。
+        const errorMessage = function (err) {
+          if (!err) return '';
+          const detail = err.message || err.errMsg || '';
+          // 网络/域名/证书类错误虽然 code 是 50000，但真实 errMsg 才是症结，优先展示。
+          if (detail && /network error|domain|ssl|hand shake|certificate|timeout|fail|域名|证书|超时/i.test(detail)) {
+            return err.statusCode ? 'HTTP ' + err.statusCode + '：' + detail : detail;
+          }
+          if (err.statusCode && detail) return 'HTTP ' + err.statusCode + '：' + detail;
+          if (err.statusCode) return 'HTTP ' + err.statusCode;
+          if (request.CODE_MESSAGE[err.code]) return request.CODE_MESSAGE[err.code];
+          return detail || (err.code ? '错误码 ' + err.code : '');
+        };
         const done = function () {
+          const urls = results.filter(function (u) { return !!u; });
           self.setData({ uploading: false });
           if (urls.length) {
-            self.setData({ 'form.imageUrls': self.data.form.imageUrls.concat(urls) });
+            const next = self.data.form.imageUrls.concat(urls);
+            self.setData({
+              'form.imageUrls': next,
+              imageDisplayUrls: next.map(config.imageUrl)
+            });
           }
-          if (!failed && urls.length) wx.showToast({ title: '上传成功', icon: 'success' });
+          if (failed) {
+            wx.showModal({
+              title: '图片上传失败',
+              content: (firstError || '服务器未返回图片地址，请重试。') + '\n\n请确认已登录、图片为 jpg/png 且不超过 8MB；真机需配置 uploadFile 合法域名或打开调试。',
+              showCancel: false,
+              confirmText: '知道了'
+            });
+          } else if (urls.length) {
+            wx.showToast({ title: '上传成功', icon: 'success' });
+          }
         };
-        let pending = files.length;
-        files.forEach(function (f) {
+        files.forEach(function (f, index) {
           request.upload('/files/image', f.tempFilePath, { silent: true }).then(function (data) {
-            if (data && data.url) urls.push(data.url);
-            else failed = true;
-          }).catch(function () {
+            if (data && data.url) results[index] = data.url;
+            else { failed = true; if (!firstError) firstError = '服务器未返回图片地址'; }
+          }).catch(function (err) {
             failed = true;
+            if (!firstError) firstError = errorMessage(err) || '网络异常，请检查域名或调试设置';
           }).then(function () {
             pending -= 1;
             if (pending === 0) done();
@@ -389,7 +476,10 @@ Page({
     const urls = this.data.form.imageUrls.slice();
     if (index >= 0 && index < urls.length) {
       urls.splice(index, 1);
-      this.setData({ 'form.imageUrls': urls });
+      this.setData({
+        'form.imageUrls': urls,
+        imageDisplayUrls: urls.map(config.imageUrl)
+      });
     }
   },
   // 逐步校验：只检查输入格式与必填，字段规则和后端 ActivityService.create 一致。
@@ -498,6 +588,9 @@ Page({
     this.setData({ current: this.data.current - 1 });
   },
   reset: function () {
-    wx.navigateBack({ delta: 1 });
+    // 发布页是 tabBar 根页面，没有返回栈，navigateBack 会静默失败；用 switchTab 回首页。
+    // 先清空表单，否则 tabBar 页面实例不销毁，再次进入会残留上次发布记录。
+    this.resetForm();
+    wx.switchTab({ url: '/pages/index/index' });
   }
 });

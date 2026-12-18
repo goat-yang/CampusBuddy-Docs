@@ -43,7 +43,10 @@
 
   <view class="section-head">
     <text>{{sectionTitle}}</text>
-    <text wx:if="{{!isReco}}" class="sub" bindtap="reset">返回推荐</text>
+    <view class="section-actions">
+      <text wx:if="{{!isReco}}" class="sub" bindtap="reset">返回推荐</text>
+      <text class="view-all" bindtap="goAllActivities">全部活动 ›</text>
+    </view>
   </view>
 
   <activity-card

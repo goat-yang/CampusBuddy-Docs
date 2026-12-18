@@ -3,7 +3,8 @@
  * 三个环境指向团队已上线的同一后端，正常开发/预览直接用线上域名。
  * develop：开发者工具模拟器。需在「详情 → 本地设置」勾选「不校验合法域名」。
  * trial：真机预览。真机右上角胶囊 → 打开调试，跳过域名校验。
- * release：正式版。需在微信公众平台把该域名配进 request 合法域名。
+ * release：正式版。需在微信公众平台把该域名配进 request / uploadFile / downloadFile 三类合法域名
+ * （图片上传走 uploadFile、图片展示走 downloadFile，只配 request 会导致上传/显示失败）。
  * 若要在本地起后端联调，把 develop 临时改成 http://127.0.0.1:8080/api/v1
  * （本地 HTTP 同样需要在开发者工具勾选「不校验合法域名」）。
  * 风险提示：当前线上域名部署在香港服务器，微信要求 HTTPS 且域名在大陆完成 ICP 备案，
@@ -17,10 +18,21 @@ const API_BASE = {
   release: 'https://shucampusbuddy.online/api/v1'
 };
 
+// 后端上传/详情返回的图片地址是相对路径 /files/xxx.jpg（与网页端同域可直接用）。
+// 小程序 <image> 会把它当成包内路径导致加载失败，展示时需拼成完整 URL。
+const IMAGE_BASE = API_BASE[ENV].replace(/\/api\/v1\/?$/, '');
+function imageUrl(path) {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path; // 后端若将来返回完整 URL，直接复用
+  return IMAGE_BASE + (path.charAt(0) === '/' ? '' : '/') + path;
+}
+
 module.exports = {
   ENV,
   BASE_URL: API_BASE[ENV],
   API_BASE,
+  IMAGE_BASE,
+  imageUrl,
   // 订阅消息模板 ID：在微信公众平台「订阅消息」申请后填入，可留空由用户在设置页自行填写。
   SUBSCRIBE_TMPL_IDS: []
 };

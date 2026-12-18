@@ -1,5 +1,6 @@
 const request = require('../../../api/request.js');
 const labels = require('../../../api/labels.js');
+const config = require('../../../config.js');
 
 const ACTION_BY_STATUS = {
   APPROVED: { text: '你已报名，可取消', kind: 'cancel' },
@@ -36,6 +37,8 @@ function fmtTime(text) {
 Page({
   data: {
     detail: null,
+    // 后端 images 是 /files/xxx.jpg 相对路径，展示需拼完整域名；原始数据不变。
+    imageDisplayUrls: [],
     publisher: {},
     publisherId: null,
     typeText: '',
@@ -105,8 +108,11 @@ Page({
       if (meId) wx.setStorageSync('userId', meId);
       const isPublisher = publisherId && meId && Number(publisherId) === Number(meId);
       if (isPublisher) action = { text: '你发起的活动', kind: 'readonly' };
+      // 契约/后端详情字段名是 images（imageUrls 仅用于发布写请求）；兼容两种写法以防后端差异。
+      const rawImages = detail.images || detail.imageUrls || [];
       self.setData({
         detail: detail,
+        imageDisplayUrls: rawImages.map(config.imageUrl),
         publisher: publisher,
         publisherId: publisherId,
         typeText: labels.TYPE_LABEL[detail.type] || detail.type,
