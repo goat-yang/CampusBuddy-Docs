@@ -14,12 +14,28 @@
 
   <view wx:if="{{tab === 'cancel'}}" class="card">
     <view class="title">账号注销</view>
-    <view class="para">如需注销账号，请通过下方邮箱联系平台管理方，提交学号与注销申请。管理方核实身份后会停用账号并清理关联的个人数据。</view>
+    <view class="para">注销申请提交后进入 {{coolingDays}} 天冷静期，期间账号仍可正常使用，也可以随时撤销申请。冷静期结束后，系统会清除你的学号邮箱、手机号、头像与资料等个人信息，账号不可恢复。</view>
     <view class="para">注销后账号内的报名记录、信用分与收藏将无法恢复，请谨慎操作。</view>
-    <view class="contact">
-      <text class="contact-label">联系邮箱</text>
-      <text class="contact-mail">campusbuddy@shu.edu.cn</text>
+
+    <view wx:if="{{loading}}" class="status-box">
+      <view class="status-muted">正在读取注销状态…</view>
     </view>
-    <view class="btn-outline" bindtap="copyContact">复制邮箱</view>
+
+    <block wx:else>
+      <view wx:if="{{deleting}}" class="status-box pending">
+        <view class="status-title">已提交注销申请</view>
+        <view class="status-row"><text class="status-label">申请时间</text><text class="status-value">{{deleteRequestTime}}</text></view>
+        <view class="status-row"><text class="status-label">预计注销</text><text class="status-value">{{purgeDate}}</text></view>
+        <view class="status-row"><text class="status-label">冷静期剩余</text><text class="status-value">{{remainDays}} 天</text></view>
+        <view class="status-hint">冷静期内登录账号仍可正常活动。期满后账号信息将被清除，无法恢复。</view>
+        <view class="btn-outline cancel-btn" bindtap="cancelDeletion">撤销注销申请</view>
+      </view>
+
+      <view wx:else class="status-box">
+        <view class="status-title">当前状态：正常</view>
+        <view class="status-hint">你还没有提交注销申请。若确认不再使用，可直接在下方申请注销，无需联系管理员。</view>
+        <view class="btn-danger {{submitting ? 'disabled' : ''}}" bindtap="applyDeletion">申请注销账号</view>
+      </view>
+    </block>
   </view>
 </view>

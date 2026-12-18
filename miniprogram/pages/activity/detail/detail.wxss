@@ -75,3 +75,152 @@
 .btn-disabled {
   opacity: 0.55;
 }
+
+.hint {
+  font-size: 24rpx;
+  color: #8a6d3b;
+  background: #fff8ec;
+  border-radius: 10rpx;
+  padding: 12rpx 16rpx;
+  margin-top: 10rpx;
+}
+
+.review {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #eef1f5;
+}
+
+.review:last-child {
+  border-bottom: none;
+}
+
+.review-user {
+  font-size: 26rpx;
+  color: #374151;
+}
+
+.review-score {
+  font-size: 26rpx;
+  color: #f5a623;
+}
+
+.review-text {
+  font-size: 26rpx;
+  color: #374151;
+  line-height: 1.6;
+  margin-top: 8rpx;
+}
+
+.review-time {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+}
+
+.publisher {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: #e6f1fb;
+  color: #185fa5;
+  font-size: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.publisher-info {
+  flex: 1;
+}
+
+.publisher-name {
+  font-size: 27rpx;
+  color: #1f2937;
+}
+
+.cancel {
+  margin-top: 16rpx;
+  color: #d93025;
+  border-color: #d93025;
+}
+
+.report-link {
+  text-align: center;
+  font-size: 24rpx;
+  color: #9aa3b2;
+  padding: 28rpx 0 8rpx;
+}
+
+/* 举报弹窗 */
+.mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.dialog {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 18rpx;
+  padding: 32rpx;
+}
+
+.dialog-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 24rpx;
+}
+
+.field-label {
+  font-size: 25rpx;
+  color: #6b7688;
+  margin: 18rpx 0 10rpx;
+}
+
+.picker-view {
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 27rpx;
+  color: #374151;
+}
+
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 160rpx;
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 27rpx;
+  color: #374151;
+}
+
+.error {
+  font-size: 24rpx;
+  color: #d93025;
+  margin-top: 10rpx;
+}
+
+.dialog-actions {
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+
+.dialog-actions .flex {
+  flex: 1;
+}

@@ -11,7 +11,12 @@
     "pages/mine/favorites/favorites",
     "pages/mine/credit/credit",
     "pages/mine/settings/settings",
+    "pages/mine/profile/profile",
+    "pages/mine/footprints/footprints",
     "pages/mine/legal/legal",
+    "pages/published/published",
+    "pages/report/status/status",
+    "pages/user/profile/profile",
     "pages/login/login"
   ],
   "window": {

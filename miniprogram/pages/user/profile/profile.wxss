@@ -1,0 +1,69 @@
+.hero {
+  align-items: center;
+  gap: 20rpx;
+}
+
+.avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: #e6f1fb;
+  color: #185fa5;
+  font-size: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.who {
+  flex: 1;
+}
+
+.name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 6rpx;
+}
+
+.credit {
+  font-size: 22rpx;
+  color: #185fa5;
+  background: #e6f1fb;
+  border-radius: 999rpx;
+  padding: 6rpx 14rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  margin-bottom: 8rpx;
+}
+
+.info {
+  display: flex;
+  font-size: 26rpx;
+  padding: 12rpx 0;
+}
+
+.k {
+  width: 160rpx;
+  color: #8a94a6;
+  flex-shrink: 0;
+}
+
+.v {
+  flex: 1;
+  color: #374151;
+}
+
+.bio {
+  font-size: 26rpx;
+  color: #374151;
+  line-height: 1.6;
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  padding: 18rpx;
+  margin-top: 12rpx;
+}

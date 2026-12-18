@@ -19,10 +19,10 @@
 
 - 首页：默认「为你推荐」流（带 `reason`、`模拟降级` 切换「按热度排序」标记）。筛选控件分布：左上角校区下拉（宝山/延长/嘉定）、搜索框、快捷 chip（今晚/运动/自习）、筛选行内「全部类型」下拉（活动类型）、最右侧排序下拉（按时间/热度/信用/距离）。任一条件生效即进入检索模式，点「返回推荐」回到推荐流。不做独立「活动」tab。
 - 检索筛选由服务端完成（`GET /activities`）；推荐流走 `GET /reco/for-you`，`degraded=true` 只显示热度标记，不弹 toast。首页支持触底加载下一页，前端不判断业务资格。
-- 详情 → 报名三步；提交时调用报名接口，错误文案来自服务端。
+- 详情 → 报名三步；提交时调用报名接口，错误文案来自服务端。详情页还展示活动评价（`GET /activities/{id}/reviews`）、支持取消报名（`DELETE /activities/{id}/enroll`，待确认/已报名/候补状态可见）、举报活动（选原因 + 说明，跳转举报进度页）、点击进入发起人脱敏主页（`GET /users/{id}/profile`）。
 - 发布五步表单：报名截止日期可自由滑动，越界标红提示但不清空选择；标签改为点选（1–5 个，id 与后端种子一致）；图片走真实 `POST /files/image` 上传（jpg/png ≤ 2MB，最多 3 张，可删除）；提交后显示 `PENDING`，每日发布上限（默认 3 条）用说明弹窗提示原因而非直接报错。
-- 我的活动（tab，位于首页与发布中间）：「我报名的 / 我发布的」两个分段；「我的」页也留了跳转入口，但列表只在这一处展示。
-- 「我的」页：兴趣标签、收藏、信用流水和资料都读后端；消息设置页走真实 `wx.requestSubscribeMessage` 授权并 `POST /notifications/subscribe` 上报；免责声明与账号注销为实际内容页。
+- 我的活动（tab，位于首页与发布中间）：「我报名的 / 我发布的」两个分段；点「我发布的」活动进入发布管理页，可展开名单、审核通过/拒绝/移出（`POST /enrollments/{id}/audit`）、标记到场并完结结算（`POST /activities/{id}/finish`）、申请置顶、删除草稿。
+- 「我的」页：编辑资料（`PUT /users/me`，与网页端字段一致）、兴趣标签、收藏、浏览足迹（`GET /users/me/footprints`，足迹由后端在详情页自动记录）、信用流水都读后端；信用页展示规则（`GET /credit/rule`）并可申诉扣分（`POST /users/me/credit/appeals`）；消息设置页走真实 `wx.requestSubscribeMessage` 授权并 `POST /notifications/subscribe` 上报；免责声明为内容页，账号注销走真实自助流程——`POST /users/me/deletion` 申请、`DELETE /users/me/deletion` 撤销，状态由 `/users/me` 的 `deleteRequestTime` 判断，15 天冷静期与后端定时任务一致，无需联系管理员。
 - 消息已读、登录（密码 / 邮箱验证码 / 微信 code）走 `/api/v1`。
 
 ## 真机预览

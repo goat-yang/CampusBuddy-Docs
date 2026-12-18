@@ -171,6 +171,40 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /users/me/deletion:
+    post:
+      tags: [users]
+      operationId: requestDeletion
+      x-owner: A
+      description: 申请注销账号，写入申请时间并进入 15 天冷静期；期满由定时任务清除个人信息。
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Deletion requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      tags: [users]
+      operationId: cancelDeletion
+      x-owner: A
+      description: 冷静期内撤销注销申请，账号恢复正常。
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Deletion cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /users/me/interests:
     get:
       tags: [users]
@@ -1726,6 +1760,11 @@ components:
           additionalProperties: false
           required: [campusIdMasked, grade, major, campus, bio, emailMasked, status]
           properties:
+            deleteRequestTime:
+              nullable: true
+              type: string
+              description: 注销申请时间，未申请时为 null
+              example: "2026-12-18 20:00:00"
             campusIdMasked:
               type: string
               example: "2412****"

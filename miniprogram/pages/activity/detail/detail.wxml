@@ -17,15 +17,34 @@
     <view class="info"><text class="k">报名截止</text><text class="v">{{detail.enrollDeadline}}</text></view>
     <view class="info"><text class="k">名额</text><text class="v">{{detail.enrollNum}} / {{detail.maxNum}} · 余 {{detail.remainCount}} · 候补 {{detail.waitNum}}</text></view>
     <view class="info"><text class="k">我的报名</text><text class="v">{{enrollText}}</text></view>
+    <view wx:if="{{detail.needConfirm}}" class="hint">该活动需要发起人确认，通过后才占用名额。</view>
   </view>
 
   <view wx:if="{{detail.reason}}" class="reason">推荐理由：{{detail.reason}}</view>
 
   <view class="card">
+    <view class="section-title">活动评价</view>
+    <view wx:if="{{reviewsLoading}}" class="sub">评价加载中…</view>
+    <view wx:elif="{{reviews.length === 0}}" class="sub">还没有评价，活动结束后到场的成员可以留下评价。</view>
+    <view wx:for="{{reviews}}" wx:key="id" class="review">
+      <view class="row between">
+        <text class="review-user">{{item.nickname}}</text>
+        <text class="review-score">{{item.stars}}</text>
+      </view>
+      <view class="review-text">{{item.content}}</view>
+      <view class="sub review-time">{{item.createTime}}</view>
+    </view>
+  </view>
+
+  <view class="card">
     <view class="section-title">发起人</view>
-    <view class="row between">
-      <text>{{publisher.nickname}}</text>
-      <text class="sub">{{creditText}} {{publisher.creditScore}}</text>
+    <view class="publisher" bindtap="goPublisher">
+      <text class="avatar">{{publisher.nickname ? publisher.nickname[0] : '同'}}</text>
+      <view class="publisher-info">
+        <view class="publisher-name">{{publisher.nickname}}</view>
+        <view class="sub">{{publisher.college || '学院未填写'}}</view>
+      </view>
+      <text class="sub">信用 {{publisher.creditScore}} · {{creditText}}</text>
     </view>
     <view class="divider"></view>
     <view class="sub">{{detail.description}}</view>
@@ -35,5 +54,25 @@
     <view class="btn-primary flex {{actionKind === 'readonly' ? 'btn-disabled' : ''}}" bindtap="onAction">{{actionText}}</view>
     <view class="btn-outline fav" bindtap="toggleFavorite">{{favorited ? '已收藏' : '收藏'}}</view>
   </view>
+  <view wx:if="{{canCancel}}" class="btn-outline cancel" bindtap="confirmCancel">取消报名</view>
+  <view class="report-link" bindtap="openReport">举报这个活动</view>
   <view class="demo-note">线下活动请自行注意安全，平台不提供担保。名额与能否报名以服务端返回为准。</view>
+</view>
+
+<!-- 举报弹窗 -->
+<view wx:if="{{reportOpen}}" class="mask" bindtap="closeReport">
+  <view class="dialog" catchtap="noop">
+    <view class="dialog-title">举报这个活动</view>
+    <view class="field-label">举报原因</view>
+    <picker mode="selector" range="{{reasonOptions}}" range-key="label" bindchange="onReasonChange" value="{{reasonIndex}}">
+      <view class="picker-view">{{reasonOptions[reasonIndex].label}}</view>
+    </picker>
+    <view class="field-label">补充说明（至少 5 个字）</view>
+    <textarea class="textarea" maxlength="300" placeholder="描述具体问题，便于运营核实" bindinput="onReportInput" value="{{reportContent}}" />
+    <view wx:if="{{reportError}}" class="error">{{reportError}}</view>
+    <view class="row dialog-actions">
+      <view class="btn-outline flex" bindtap="closeReport">取消</view>
+      <view class="btn-primary flex {{reportBusy ? 'btn-disabled' : ''}}" bindtap="submitReport">{{reportBusy ? '提交中' : '提交举报'}}</view>
+    </view>
+  </view>
 </view>

@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title">编辑资料</view>
+    <view class="field-label">昵称</view>
+    <input class="field" value="{{form.nickname}}" data-key="nickname" bindinput="onField" maxlength="20" placeholder="你的昵称" />
+    <view class="field-label">学院</view>
+    <input class="field" value="{{form.college}}" data-key="college" bindinput="onField" maxlength="64" placeholder="学院（选填）" />
+    <view class="field-label">年级</view>
+    <input class="field" value="{{form.grade}}" data-key="grade" bindinput="onField" maxlength="32" placeholder="年级（选填）" />
+    <view class="field-label">专业</view>
+    <input class="field" value="{{form.major}}" data-key="major" bindinput="onField" maxlength="64" placeholder="专业（选填）" />
+    <view class="field-label">校区</view>
+    <picker mode="selector" range="{{campusOptions}}" value="{{campusIndex}}" bindchange="onCampus">
+      <view class="picker-view">{{campusOptions[campusIndex]}}</view>
+    </picker>
+    <view class="field-label">个人简介</view>
+    <textarea class="textarea" value="{{form.bio}}" data-key="bio" bindinput="onField" maxlength="200" placeholder="简单介绍一下自己（选填）" />
+    <view class="demo-note">学号 {{masked.campusIdMasked || '未绑定'}} · 邮箱 {{masked.emailMasked || '未绑定'}}（均不可在本页修改）</view>
+    <view class="btn-primary {{submitting ? 'btn-disabled' : ''}}" bindtap="save">{{submitting ? '保存中' : '保存资料'}}</view>
+  </view>
+</view>

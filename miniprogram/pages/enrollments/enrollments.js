@@ -35,6 +35,11 @@ Page({
   goDetail: function (e) {
     const id = (e.detail && e.detail.id) || e.currentTarget.dataset.id;
     if (!id) return;
+    // 「我发布的」进入发布管理页（名单/审核/结算）；「我报名的」进普通详情。
+    if (this.data.tabIndex === 1) {
+      wx.navigateTo({ url: '/pages/published/published?id=' + id });
+      return;
+    }
     wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + id });
   }
 });

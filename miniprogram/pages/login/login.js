@@ -27,6 +27,12 @@ function goAfterLogin(redirect) {
 function saveSession(data, redirect) {
   wx.setStorageSync('accessToken', data.accessToken);
   if (data.refreshToken) wx.setStorageSync('refreshToken', data.refreshToken);
+  // 登录响应带用户信息时缓存 id，供发布者身份等判断使用。
+  if (data && data.user && data.user.id) {
+    wx.setStorageSync('userId', data.user.id);
+  } else if (data && data.me && data.me.id) {
+    wx.setStorageSync('userId', data.me.id);
+  }
   const app = getApp();
   if (app && app.globalData) app.globalData.token = data.accessToken;
   wx.showToast({ title: '登录成功', icon: 'success' });

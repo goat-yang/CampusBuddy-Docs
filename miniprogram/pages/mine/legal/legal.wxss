@@ -43,8 +43,68 @@
   color: #6b7688;
 }
 
-.contact-mail {
+.status-box {
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  margin: 24rpx 0 8rpx;
+}
+
+.status-box.pending {
+  background: #fff8ec;
+  border: 1rpx solid #f3dfb8;
+}
+
+.status-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1f2937;
+  margin-bottom: 16rpx;
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8rpx 0;
+}
+
+.status-label {
   font-size: 25rpx;
-  color: #185fa5;
-  word-break: break-all;
+  color: #6b7688;
+}
+
+.status-value {
+  font-size: 25rpx;
+  color: #374151;
+}
+
+.status-hint {
+  font-size: 24rpx;
+  color: #8a6d3b;
+  line-height: 1.7;
+  margin-top: 14rpx;
+}
+
+.status-muted {
+  font-size: 25rpx;
+  color: #9aa3b2;
+}
+
+.btn-danger {
+  background: #d93025;
+  color: #ffffff;
+  border-radius: 14rpx;
+  padding: 20rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+  margin-top: 24rpx;
+}
+
+.btn-danger.disabled {
+  opacity: 0.5;
+}
+
+.cancel-btn {
+  margin-top: 24rpx;
 }

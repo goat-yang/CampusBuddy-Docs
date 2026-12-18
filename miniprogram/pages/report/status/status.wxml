@@ -1,0 +1,18 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="card"><view class="sub">加载中…</view></view>
+  <view wx:elif="{{report}}" class="card">
+    <view class="status">{{statusText}}</view>
+    <view class="title">举报进度</view>
+    <view class="sub">工单编号 {{report.id}} · 提交于 {{createTime}}</view>
+    <view class="divider"></view>
+    <view class="info"><text class="k">举报对象</text><text class="v">{{targetText}}</text></view>
+    <view class="info"><text class="k">举报原因</text><text class="v">{{reasonText}}</text></view>
+    <view class="info"><text class="k">补充说明</text><text class="v">{{report.content}}</text></view>
+    <view class="info"><text class="k">处理结果</text><text class="v">{{report.result || '运营还在核实，结果会通过站内消息通知。'}}</text></view>
+    <view class="row actions">
+      <view wx:if="{{report.targetType === 'ACTIVITY'}}" class="btn-outline flex" bindtap="goTarget">查看活动</view>
+      <view class="btn-primary flex" bindtap="goNotifications">去消息中心</view>
+    </view>
+  </view>
+  <view wx:else class="card"><view class="sub">举报记录加载失败</view></view>
+</view>

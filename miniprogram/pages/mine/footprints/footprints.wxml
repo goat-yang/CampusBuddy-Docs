@@ -1,0 +1,16 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title">浏览足迹</view>
+    <view class="sub tip">最近 {{list.length}} 条 · 最多 100 条。打开活动详情会记录在这里，同一活动只保留最近一次，不占名额。</view>
+    <view wx:if="{{loading}}" class="sub mt">加载中…</view>
+    <block wx:else>
+      <view wx:for="{{list}}" wx:key="viewTime" class="foot" bindtap="goDetail" data-id="{{item.activityId}}">
+        <view class="row between">
+          <text class="f-title">{{item.title}}</text>
+          <text class="f-time">{{item.viewTime}}</text>
+        </view>
+      </view>
+      <empty-state wx:if="{{list.length === 0}}" text="还没有足迹" />
+    </block>
+  </view>
+</view>

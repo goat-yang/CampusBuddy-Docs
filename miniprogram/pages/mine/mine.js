@@ -20,6 +20,12 @@ Page({
   goCredit: function () {
     wx.navigateTo({ url: '/pages/mine/credit/credit' });
   },
+  goEditProfile: function () {
+    wx.navigateTo({ url: '/pages/mine/profile/profile' });
+  },
+  goFootprints: function () {
+    wx.navigateTo({ url: '/pages/mine/footprints/footprints' });
+  },
   goInterests: function () {
     wx.navigateTo({ url: '/pages/mine/interests/interests' });
   },

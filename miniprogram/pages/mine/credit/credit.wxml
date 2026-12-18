@@ -2,7 +2,15 @@
   <view class="card">
     <view class="sub">当前信用分</view>
     <view class="score">{{score}} <text class="sub">{{creditText}}</text></view>
-    <view class="demo-note">完成 +2 / 迟到取消 -5 / 爽约 -10。信用分只能追加流水，不能直接改分。</view>
+    <view wx:if="{{rule}}" class="rule">
+      <view class="rule-item"><text>初始分</text><text class="v">{{rule.init}}</text></view>
+      <view class="rule-item"><text>完成活动</text><text class="v plus">+{{rule.complete}}</text></view>
+      <view class="rule-item"><text>临近取消</text><text class="v minus">{{rule.lateCancel}}</text></view>
+      <view class="rule-item"><text>未到场</text><text class="v minus">{{rule.noshow}}</text></view>
+      <view class="rule-item"><text>禁止发布</text><text class="v">低于 {{rule.banPublishBelow}}</text></view>
+      <view class="rule-item"><text>禁止报名</text><text class="v">低于 {{rule.banEnrollBelow}}</text></view>
+    </view>
+    <view class="demo-note">信用分只通过流水追加，不能直接改分。低于阈值时发布与报名会被服务端限制。</view>
   </view>
 
   <view class="section-head"><text>流水记录</text><text class="sub">共 {{list.length}} 条</text></view>
@@ -14,6 +22,10 @@
     </view>
     <view class="sub mt">{{item.bizType}} · {{item.createTime}}</view>
     <view class="sub mt">{{item.beforeScore}} → {{item.afterScore}}</view>
+    <view wx:if="{{item.changeScore < 0}}" class="appeal-row">
+      <text wx:if="{{item.appealed}}" class="appealed">已申诉</text>
+      <text wx:else class="appeal" bindtap="appeal" data-id="{{item.id}}">申诉这条扣分 ›</text>
+    </view>
   </view>
 
   <empty-state wx:if="{{list.length === 0}}" text="暂无流水" />

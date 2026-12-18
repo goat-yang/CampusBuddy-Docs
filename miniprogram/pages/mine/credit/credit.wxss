@@ -14,3 +14,45 @@
 .mt {
   margin-top: 6rpx;
 }
+
+.rule {
+  margin-top: 16rpx;
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+}
+
+.rule-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 25rpx;
+  color: #6b7688;
+  padding: 6rpx 0;
+}
+
+.rule-item .v {
+  color: #374151;
+}
+
+.rule-item .v.plus {
+  color: #2e9e5b;
+}
+
+.rule-item .v.minus {
+  color: #d93025;
+}
+
+.appeal-row {
+  margin-top: 10rpx;
+  text-align: right;
+}
+
+.appeal {
+  font-size: 24rpx;
+  color: #185fa5;
+}
+
+.appealed {
+  font-size: 24rpx;
+  color: #9aa3b2;
+}

@@ -1,0 +1,75 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="card"><view class="sub">加载中…</view></view>
+
+  <block wx:else>
+    <view wx:for="{{list}}" wx:key="id" class="card">
+      <view class="row between">
+        <text class="title" bindtap="goDetail" data-id="{{item.id}}">{{item.title}}</text>
+        <text class="status">{{item.statusText}}</text>
+      </view>
+      <view class="sub meta">{{item.startTime}} · {{item.place}}</view>
+
+      <view class="row ops">
+        <text class="op" bindtap="toggleExpand" data-id="{{item.id}}">{{expandedId === item.id ? '收起名单' : '管理名单'}}</text>
+        <text wx:if="{{item.canManage}}" class="op" bindtap="requestPin" data-id="{{item.id}}">申请置顶</text>
+        <text wx:if="{{item.status === 'DRAFT' || item.status === 'REJECTED'}}" class="op danger" bindtap="removeActivity" data-id="{{item.id}}">删除</text>
+      </view>
+
+      <view wx:if="{{expandedId === item.id}}" class="panel">
+        <view wx:if="{{recordsLoading}}" class="sub">名单加载中…</view>
+        <block wx:else>
+          <view class="section-title">待确认（{{pending.length}}）</view>
+          <view wx:for="{{pending}}" wx:key="id" class="record">
+            <view class="row between">
+              <text class="r-name">{{item.nickname}} <text class="sub">{{item.college}} · 信用 {{item.creditScore}}</text></text>
+            </view>
+            <view wx:if="{{item.applyMsg}}" class="sub">留言：{{item.applyMsg}}</view>
+            <view class="row r-actions">
+              <view class="mini primary" bindtap="audit" data-id="{{item.id}}" data-action="APPROVE">通过</view>
+              <view class="mini" bindtap="audit" data-id="{{item.id}}" data-action="REJECT">拒绝</view>
+            </view>
+          </view>
+          <view wx:if="{{pending.length === 0}}" class="sub">无待确认报名</view>
+
+          <view class="section-title">已通过（{{approved.length}}）</view>
+          <view wx:for="{{approved}}" wx:key="id" class="record">
+            <view class="row between">
+              <text class="r-name">{{item.nickname}}</text>
+              <view class="check" bindtap="togglePresent" data-id="{{item.id}}">
+                <text class="checkbox">{{presentMap[item.id] ? '☑' : '☐'}}</text> 到场
+              </view>
+            </view>
+            <view class="row r-actions">
+              <view class="mini" bindtap="audit" data-id="{{item.id}}" data-action="REMOVE">移出</view>
+            </view>
+          </view>
+          <view wx:if="{{approved.length === 0}}" class="sub">暂无已通过成员</view>
+
+          <view class="section-title">其他（{{closed.length}}）</view>
+          <view wx:for="{{closed}}" wx:key="id" class="record row between">
+            <text class="r-name">{{item.nickname}}</text>
+            <text class="sub">{{item.statusText}}</text>
+          </view>
+
+          <view class="btn-primary finish" bindtap="submitFinish">提交到场结算</view>
+          <view class="sub tip">勾选到场成员后提交；未标记的人保持待结算。名额与状态以服务端为准。</view>
+        </block>
+      </view>
+    </view>
+
+    <empty-state wx:if="{{list.length === 0}}" text="还没有发布的活动" />
+  </block>
+
+  <!-- 拒绝理由弹窗 -->
+  <view wx:if="{{rejectOpen}}" class="mask" bindtap="closeReject">
+    <view class="dialog" catchtap="noop">
+      <view class="dialog-title">拒绝报名</view>
+      <view class="field-label">理由（选填）</view>
+      <textarea class="textarea" maxlength="200" placeholder="填写拒绝理由" bindinput="onRejectInput" value="{{rejectReason}}" />
+      <view class="row dialog-actions">
+        <view class="btn-outline flex" bindtap="closeReject">取消</view>
+        <view class="btn-primary flex {{busy ? 'disabled' : ''}}" bindtap="confirmReject">确认拒绝</view>
+      </view>
+    </view>
+  </view>
+</view>

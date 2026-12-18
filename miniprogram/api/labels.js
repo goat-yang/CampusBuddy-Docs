@@ -99,6 +99,24 @@ const TAGS = [
   { id: 12, name: '其他', category: 'OTHER' }
 ];
 
+// 举报原因与进度，和网页端 web/shared/utils/format.js 保持一致
+const REASON_TYPE = {
+  AD: '广告营销',
+  HARASS: '骚扰攻击',
+  FAKE: '虚假活动',
+  DISCRIMINATION: '歧视言论',
+  OTHER: '其他问题'
+};
+
+const REPORT_STATUS = {
+  PENDING: '待处理',
+  PROCESSING: '处理中',
+  CONFIRMED: '已认定',
+  DENIED: '未认定'
+};
+
+const REVIEW_TAGS = ['守时', '友好', '组织好', '氛围好', '值得推荐'];
+
 function tagIdsFromNames(names) {
   const ids = [];
   const unknown = [];
@@ -121,6 +139,9 @@ module.exports = {
   STATUS_LABEL: STATUS_LABEL,
   ENROLL_LABEL: ENROLL_LABEL,
   CREDIT_LABEL: CREDIT_LABEL,
+  REASON_TYPE: REASON_TYPE,
+  REPORT_STATUS: REPORT_STATUS,
+  REVIEW_TAGS: REVIEW_TAGS,
   TAGS: TAGS,
   tagIdsFromNames: tagIdsFromNames
 };

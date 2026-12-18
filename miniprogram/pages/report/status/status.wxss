@@ -1,0 +1,43 @@
+.status {
+  display: inline-block;
+  font-size: 22rpx;
+  color: #b45309;
+  background: #fff8ec;
+  border-radius: 999rpx;
+  padding: 4rpx 14rpx;
+  margin-bottom: 12rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 8rpx;
+}
+
+.info {
+  display: flex;
+  font-size: 26rpx;
+  padding: 12rpx 0;
+  line-height: 1.6;
+}
+
+.k {
+  width: 150rpx;
+  color: #8a94a6;
+  flex-shrink: 0;
+}
+
+.v {
+  flex: 1;
+  color: #374151;
+}
+
+.actions {
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.actions .flex {
+  flex: 1;
+}
