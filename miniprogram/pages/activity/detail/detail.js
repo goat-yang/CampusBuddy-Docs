@@ -132,6 +132,7 @@ Page({
       const rawImages = detail.images || detail.imageUrls || [];
       const canSign = !isPublisher && status === 'APPROVED' && SIGNABLE_STATUS.indexOf(detail.status) >= 0;
       const canReview = !isPublisher && detail.status === 'FINISHED' && status === 'DONE' && withinReviewWindow(detail.endTime);
+      if (canSign) action = { text: '签到', kind: 'sign' };
       self.setData({
         detail: detail,
         imageDisplayUrls: rawImages.map(config.imageUrl),
@@ -183,6 +184,10 @@ Page({
     }
     if (kind === 'cancel') {
       this.confirmCancel();
+      return;
+    }
+    if (kind === 'sign') {
+      this.doSign();
       return;
     }
     if (kind === 'notice') {
@@ -279,14 +284,11 @@ Page({
   },
 
   toggleFavorite: function () {
-    if (this.data.favorited) {
-      wx.showToast({ title: '已经收藏过', icon: 'none' });
-      return;
-    }
     const self = this;
     request.post('/favorites/' + this.activityId, {}).then(function (data) {
-      self.setData({ favorited: !!(data && data.favorited) });
-      wx.showToast({ title: '已收藏', icon: 'success' });
+      const favorited = !!(data && data.favorited);
+      self.setData({ favorited: favorited });
+      wx.showToast({ title: favorited ? '已收藏' : '已取消收藏', icon: 'success' });
     }).catch(function () {});
   },
 

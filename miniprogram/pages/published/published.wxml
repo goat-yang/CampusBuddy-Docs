@@ -53,8 +53,8 @@
             <text class="sub">{{item.statusText}}</text>
           </view>
 
-          <view class="btn-primary finish {{expandedFinished ? 'disabled' : ''}}" bindtap="submitFinish">记下到场</view>
-          <view class="sub tip">勾选实际到场的同学。这不会提前结束活动。结束时间一到，没被勾选、也没自己签到的已通过报名按爽约扣分。</view>
+          <view class="btn-primary finish {{expandedFinished ? 'disabled' : ''}}" bindtap="submitFinish">提交到场结算</view>
+          <view class="sub tip">勾选到场成员后提交；未标记的人保持待结算。名额与状态以服务端为准。</view>
         </block>
       </view>
     </view>

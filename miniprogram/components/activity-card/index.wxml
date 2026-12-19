@@ -1,5 +1,4 @@
 <view class="ac-card" bindtap="onTap">
-  <image wx:if="{{coverUrl}}" class="ac-cover" src="{{coverUrl}}" mode="aspectFill" />
   <view class="ac-head">
     <text class="ac-title">{{activity.title}}</text>
     <text class="ac-status">{{statusText}}</text>
@@ -8,7 +7,7 @@
   <view class="ac-meta">{{activity.startTime}} 起</view>
   <view class="ac-foot">
     <text class="ac-num">余 {{activity.remainCount}} / {{activity.maxNum}}</text>
-    <text class="ac-publisher" catchtap="goPublisher">{{publisherName}} · {{creditText}} {{activity.publisher.creditScore}}</text>
+    <text class="ac-credit">发起人 {{creditText}} {{activity.publisher.creditScore}}</text>
   </view>
   <view wx:if="{{showReason && activity.reason}}" class="ac-reason">{{activity.reason}}</view>
 </view>

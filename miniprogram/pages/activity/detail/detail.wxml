@@ -73,7 +73,7 @@
     <view class="publisher" bindtap="goPublisher">
       <text class="avatar">{{publisher.nickname ? publisher.nickname[0] : '同'}}</text>
       <view class="publisher-info">
-        <view class="publisher-name">{{publisher.nickname}} <text class="home-hint">主页</text></view>
+        <view class="publisher-name">{{publisher.nickname}}</view>
         <view class="sub">{{publisher.college || '学院未填写'}}</view>
       </view>
       <text class="sub">信用 {{publisher.creditScore}} · {{creditText}}</text>
@@ -82,7 +82,6 @@
     <view class="sub">{{detail.description}}</view>
   </view>
 
-  <view wx:if="{{canSign}}" class="btn-primary sign-btn" bindtap="doSign">签到</view>
   <view class="row actions">
     <view class="btn-primary flex {{actionKind === 'readonly' ? 'btn-disabled' : ''}}" bindtap="onAction">{{actionText}}</view>
     <view class="btn-outline fav" bindtap="toggleFavorite">{{favorited ? '已收藏' : '收藏'}}</view>
@@ -92,6 +91,7 @@
   <view class="demo-note">线下活动请自行注意安全，平台不提供担保。名额与能否报名以服务端返回为准。</view>
 </view>
 
+<!-- 举报弹窗 -->
 <view wx:if="{{reportOpen}}" class="mask" bindtap="closeReport">
   <view class="dialog" catchtap="noop">
     <view class="dialog-title">举报这个活动</view>

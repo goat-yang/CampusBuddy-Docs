@@ -174,7 +174,7 @@ Page({
     }
     this.setData({ busy: true });
     request.post('/activities/' + this.data.expandedId + '/finish', { records: records }).then(function () {
-      wx.showToast({ title: '已记下到场', icon: 'success' });
+      wx.showToast({ title: '已提交结算', icon: 'success' });
       self.setData({ presentMap: {} });
       self.reloadRecords();
     }).catch(function () {}).then(function () {

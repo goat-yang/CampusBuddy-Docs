@@ -46,8 +46,9 @@ Page({
     ]).then(function (results) {
       const profile = results[0];
       const summary = profile.reviewSummary || {};
-      const reviews = ((results[2] && results[2].list) || []).map(function (item) {
+      const reviews = ((results[2] && results[2].list) || []).map(function (item, index) {
         return {
+          key: (item.activityId || 'a') + '-' + (item.createTime || index) + '-' + ((item.fromUser && item.fromUser.id) || 'u'),
           activityId: item.activityId,
           activityTitle: item.activityTitle || '活动',
           fromUserId: item.fromUser && item.fromUser.id,
