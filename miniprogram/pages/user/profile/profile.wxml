@@ -1,23 +1,44 @@
 <view class="page">
   <view wx:if="{{loading}}" class="card"><view class="sub">加载中…</view></view>
-  <view wx:elif="{{profile}}" class="card">
-    <view class="row hero">
-      <view class="avatar">{{displayName[0]}}</view>
-      <view class="who">
-        <view class="name">{{displayName}}</view>
-        <view class="sub">{{profile.college || '学院未填写'}} · {{campusText}}</view>
+  <block wx:elif="{{profile}}">
+    <view class="card">
+      <view class="row hero">
+        <view class="avatar">{{displayName[0]}}</view>
+        <view class="who">
+          <view class="name">{{displayName}}</view>
+          <view class="sub">{{profile.college || '学院未填写'}} · {{campusText}}</view>
+        </view>
+        <view class="credit">{{creditText}} {{profile.creditScore}}</view>
       </view>
-      <view class="credit">{{creditText}} {{profile.creditScore}}</view>
+      <view class="divider"></view>
+      <view class="section-title">公开信息</view>
+      <view class="info"><text class="k">参与活动</text><text class="v">{{profile.historyCount}} 次</text></view>
+      <view class="info"><text class="k">收到的评价</text><text class="v">{{reviewText}} 分 · {{reviewCount}} 条</text></view>
+      <view class="info"><text class="k">信用档位</text><text class="v">{{creditText}}</text></view>
+      <view wx:if="{{profile.bio}}" class="bio">{{profile.bio}}</view>
+      <view class="divider"></view>
+      <view class="sub">结束后的活动不会出现在发现列表里，从下面仍能打开详情和评价。公开主页不展示学号、邮箱和联系方式。</view>
     </view>
-    <view class="divider"></view>
-    <view class="section-title">公开信息</view>
-    <view class="info"><text class="k">参与活动</text><text class="v">{{profile.historyCount}} 次</text></view>
-    <view class="info"><text class="k">收到的评价</text><text class="v">{{reviewText}} 分 · {{reviewCount}} 条</text></view>
-    <view class="info"><text class="k">信用档位</text><text class="v">{{creditText}}</text></view>
-    <view wx:if="{{profile.bio}}" class="bio">{{profile.bio}}</view>
-    <view class="divider"></view>
-    <view class="section-title">隐私说明</view>
-    <view class="sub">为保护隐私，公开主页不展示学号、邮箱与联系方式，昵称也做了脱敏处理。如需联系对方，请在活动详情页报名，由活动内的沟通方式完成。</view>
-  </view>
+
+    <view class="section-title block-title">发过的活动</view>
+    <activity-card
+      wx:for="{{activities}}"
+      wx:key="id"
+      activity="{{item}}"
+      bindtapcard="goDetail"
+    />
+    <view wx:if="{{activities.length === 0}}" class="card"><view class="sub">还没有可以公开查看的活动。</view></view>
+
+    <view class="section-title block-title">收到的评价</view>
+    <view wx:if="{{reviews.length === 0}}" class="card"><view class="sub">还没有评价。活动结束后，到场的同学写下的评价会出现在这里。</view></view>
+    <view wx:for="{{reviews}}" wx:key="activityId" class="card review">
+      <view class="row between">
+        <text class="review-user" bindtap="goReviewer" data-id="{{item.fromUserId}}">{{item.nickname}}</text>
+        <text class="review-score">{{item.stars}}</text>
+      </view>
+      <view class="review-text">{{item.content}}</view>
+      <view class="sub review-link" bindtap="goDetail" data-id="{{item.activityId}}">来自活动「{{item.activityTitle}}」</view>
+    </view>
+  </block>
   <view wx:else class="card"><view class="sub">用户资料加载失败</view></view>
 </view>

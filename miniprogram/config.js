@@ -18,13 +18,15 @@ const API_BASE = {
   release: 'https://shucampusbuddy.online/api/v1'
 };
 
-// 后端上传/详情返回的图片地址是相对路径 /files/xxx.jpg（与网页端同域可直接用）。
-// 小程序 <image> 会把它当成包内路径导致加载失败，展示时需拼成完整 URL。
+// 库里存的是 /files/xxx.jpg，线上详情和列表会改写成 /api/v1/files/xxx.jpg。
+// 站点根路径 /files/ 会被网页回退成 HTML，小程序必须走 /api/v1/files/。
 const IMAGE_BASE = API_BASE[ENV].replace(/\/api\/v1\/?$/, '');
 function imageUrl(path) {
   if (!path) return '';
-  if (/^https?:\/\//i.test(path)) return path; // 后端若将来返回完整 URL，直接复用
-  return IMAGE_BASE + (path.charAt(0) === '/' ? '' : '/') + path;
+  if (/^https?:\/\//i.test(path)) return path;
+  var normalized = path.charAt(0) === '/' ? path : '/' + path;
+  if (normalized.indexOf('/files/') === 0) normalized = '/api/v1' + normalized;
+  return IMAGE_BASE + normalized;
 }
 
 module.exports = {

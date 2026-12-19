@@ -30,7 +30,10 @@ Page({
     busy: false,
     rejectOpen: false,
     rejectReason: '',
-    rejectTargetId: null
+    rejectTargetId: null,
+    isClub: false,
+    expandedOffline: false,
+    expandedFinished: false
   },
 
   onLoad: function (options) {
@@ -65,7 +68,15 @@ Page({
       this.setData({ expandedId: null, records: [] });
       return;
     }
-    this.setData({ expandedId: id, records: [], recordsLoading: true, presentMap: {} });
+    const current = (this.data.list || []).filter(function (item) { return String(item.id) === String(id); })[0];
+    this.setData({
+      expandedId: id,
+      expandedOffline: !!(current && current.status === 'OFFLINE'),
+      expandedFinished: !!(current && (current.status === 'OFFLINE' || current.status === 'FINISHED')),
+      records: [],
+      recordsLoading: true,
+      presentMap: {}
+    });
     request.get('/activities/' + id + '/enrollments', { pageNum: 1, pageSize: 50 }).then(function (page) {
       const rows = (page && page.list) || [];
       const pending = rows.filter(function (r) { return r.status === 'APPLYING'; });
@@ -99,6 +110,13 @@ Page({
     const id = e.currentTarget.dataset.id;
     const action = e.currentTarget.dataset.action;
     const self = this;
+    const current = (this.data.list || []).filter(function (item) {
+      return String(item.id) === String(self.data.expandedId);
+    })[0];
+    if (current && current.status === 'OFFLINE') {
+      wx.showToast({ title: '活动已下架，不能再处理报名', icon: 'none' });
+      return;
+    }
     if (action === 'REJECT') {
       this.setData({ rejectOpen: true, rejectTargetId: id, rejectReason: '' });
       return;
@@ -142,6 +160,10 @@ Page({
   },
 
   submitFinish: function () {
+    if (this.data.expandedFinished) {
+      wx.showToast({ title: '活动已结束或已下架，不能再记到场', icon: 'none' });
+      return;
+    }
     const self = this;
     const map = this.data.presentMap;
     const records = (this.data.approved || []).filter(function (r) { return map[String(r.id)]; })
@@ -152,7 +174,7 @@ Page({
     }
     this.setData({ busy: true });
     request.post('/activities/' + this.data.expandedId + '/finish', { records: records }).then(function () {
-      wx.showToast({ title: '已提交结算', icon: 'success' });
+      wx.showToast({ title: '已记下到场', icon: 'success' });
       self.setData({ presentMap: {} });
       self.reloadRecords();
     }).catch(function () {}).then(function () {
@@ -200,5 +222,11 @@ Page({
 
   goDetail: function (e) {
     wx.navigateTo({ url: '/pages/activity/detail/detail?id=' + e.currentTarget.dataset.id });
+  },
+
+  goProfile: function (e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    wx.navigateTo({ url: '/pages/user/profile/profile?id=' + id });
   }
 });

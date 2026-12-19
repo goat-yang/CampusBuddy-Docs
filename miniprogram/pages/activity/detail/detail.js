@@ -15,9 +15,9 @@ const ACTION_BY_STATUS = {
 const DEFAULT_ACTION = { text: '立即报名', kind: 'enroll' };
 
 const CANCELABLE = ['APPLYING', 'APPROVED', 'WAITLIST'];
+const SIGNABLE_STATUS = ['SIGNUP', 'GROUPED', 'ONGOING'];
 const REASON_KEYS = ['AD', 'HARASS', 'FAKE', 'DISCRIMINATION', 'OTHER'];
 
-// 契约里 publisherProfile 必填，但后端异常时可能返回空对象，此时回退到 publisher。
 function pickPublisher(detail) {
   const profile = detail && detail.publisherProfile;
   if (profile && (profile.nickname || profile.creditScore !== undefined || profile.creditLevel)) {
@@ -34,10 +34,20 @@ function fmtTime(text) {
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
+function stars(score) {
+  const n = Math.max(0, Math.min(5, Number(score) || 0));
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
+function withinReviewWindow(endTime) {
+  const t = Date.parse(String(endTime || '').replace(' ', 'T'));
+  if (isNaN(t)) return true;
+  return Date.now() <= t + 7 * 24 * 60 * 60 * 1000;
+}
+
 Page({
   data: {
     detail: null,
-    // 后端 images 是 /files/xxx.jpg 相对路径，展示需拼完整域名；原始数据不变。
     imageDisplayUrls: [],
     publisher: {},
     publisherId: null,
@@ -49,9 +59,17 @@ Page({
     actionText: '',
     actionKind: 'enroll',
     favorited: false,
+    canCancel: false,
+    canSign: false,
+    canReview: false,
+    signCode: '',
     reviews: [],
     reviewsLoading: true,
-    // 举报弹窗
+    reviewScore: 5,
+    reviewScores: [1, 2, 3, 4, 5],
+    reviewTags: labels.REVIEW_TAGS.map(function (name) { return { name: name, on: false }; }),
+    reviewContent: '',
+    reviewBusy: false,
     reportOpen: false,
     reportBusy: false,
     reportError: '',
@@ -102,14 +120,18 @@ Page({
           ? { text: '加入候补', kind: 'enroll' }
           : { text: '名额已满', kind: 'readonly' };
       }
+      if (detail.status === 'OFFLINE') {
+        action = { text: '活动已下架', kind: 'readonly' };
+      }
       const publisher = pickPublisher(detail);
       const publisherId = detail.publisher && detail.publisher.id;
       const meId = (me && me.id) || wx.getStorageSync('userId');
       if (meId) wx.setStorageSync('userId', meId);
       const isPublisher = publisherId && meId && Number(publisherId) === Number(meId);
       if (isPublisher) action = { text: '你发起的活动', kind: 'readonly' };
-      // 契约/后端详情字段名是 images（imageUrls 仅用于发布写请求）；兼容两种写法以防后端差异。
       const rawImages = detail.images || detail.imageUrls || [];
+      const canSign = !isPublisher && status === 'APPROVED' && SIGNABLE_STATUS.indexOf(detail.status) >= 0;
+      const canReview = !isPublisher && detail.status === 'FINISHED' && status === 'DONE' && withinReviewWindow(detail.endTime);
       self.setData({
         detail: detail,
         imageDisplayUrls: rawImages.map(config.imageUrl),
@@ -122,14 +144,18 @@ Page({
         enrollText: status ? (labels.ENROLL_LABEL[status] || status) : '未报名',
         actionText: action.text,
         actionKind: action.kind,
-        canCancel: CANCELABLE.indexOf(status) >= 0,
+        canCancel: !isPublisher && detail.status !== 'OFFLINE' && CANCELABLE.indexOf(status) >= 0,
+        canSign: canSign,
+        canReview: canReview,
+        signCode: isPublisher && detail.signCode ? detail.signCode : '',
         favorited: favorited,
-        reviews: reviews.map(function (r) {
+        reviews: reviews.map(function (r, index) {
           return {
-            id: r.id,
+            key: (r.fromUser && r.fromUser.id ? r.fromUser.id : 'u') + '-' + (r.createTime || index),
+            fromUserId: r.fromUser && r.fromUser.id,
             nickname: (r.fromUser && r.fromUser.nickname) || '匿名',
             score: r.score,
-            stars: '★'.repeat(Math.max(0, Math.min(5, r.score || 0))) + '☆'.repeat(5 - Math.max(0, Math.min(5, r.score || 0))),
+            stars: stars(r.score),
             content: r.content,
             createTime: fmtTime(r.createTime)
           };
@@ -141,6 +167,13 @@ Page({
     });
   },
 
+  previewImage: function (e) {
+    const current = e.currentTarget.dataset.src;
+    const urls = this.data.imageDisplayUrls || [];
+    if (!current || !urls.length) return;
+    wx.previewImage({ current: current, urls: urls });
+  },
+
   onAction: function () {
     const kind = this.data.actionKind;
     if (kind === 'readonly') return;
@@ -150,10 +183,6 @@ Page({
     }
     if (kind === 'cancel') {
       this.confirmCancel();
-      return;
-    }
-    if (kind === 'sign') {
-      this.doSign();
       return;
     }
     if (kind === 'notice') {
@@ -200,6 +229,55 @@ Page({
     });
   },
 
+  onReviewScore: function (e) {
+    this.setData({ reviewScore: Number(e.currentTarget.dataset.score) });
+  },
+  onReviewTag: function (e) {
+    const name = e.currentTarget.dataset.name;
+    const reviewTags = this.data.reviewTags.map(function (item) {
+      return item.name === name ? { name: item.name, on: !item.on } : item;
+    });
+    this.setData({ reviewTags: reviewTags });
+  },
+  onReviewInput: function (e) {
+    this.setData({ reviewContent: e.detail.value });
+  },
+  submitReview: function () {
+    if (this.data.reviewBusy) return;
+    const content = (this.data.reviewContent || '').trim();
+    if (!content) {
+      wx.showToast({ title: '请填写评价', icon: 'none' });
+      return;
+    }
+    const tags = this.data.reviewTags.filter(function (item) { return item.on; }).map(function (item) { return item.name; });
+    const self = this;
+    this.setData({ reviewBusy: true });
+    request.post('/reviews', {
+      activityId: Number(this.activityId),
+      score: this.data.reviewScore,
+      content: content,
+      tags: tags
+    }).then(function () {
+      wx.showToast({ title: '评价已留下', icon: 'success' });
+      self.setData({
+        reviewBusy: false,
+        reviewContent: '',
+        reviewScore: 5,
+        reviewTags: labels.REVIEW_TAGS.map(function (name) { return { name: name, on: false }; }),
+        canReview: false
+      });
+      self.load();
+    }).catch(function () {
+      self.setData({ reviewBusy: false });
+    });
+  },
+
+  goReviewer: function (e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    wx.navigateTo({ url: '/pages/user/profile/profile?id=' + id });
+  },
+
   toggleFavorite: function () {
     if (this.data.favorited) {
       wx.showToast({ title: '已经收藏过', icon: 'none' });
@@ -217,7 +295,6 @@ Page({
     wx.navigateTo({ url: '/pages/user/profile/profile?id=' + this.data.publisherId });
   },
 
-  // 举报弹窗
   openReport: function () {
     this.setData({ reportOpen: true, reportError: '', reportContent: '', reasonIndex: 2 });
   },

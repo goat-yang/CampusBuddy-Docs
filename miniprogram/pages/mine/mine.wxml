@@ -7,7 +7,7 @@
           <view class="title" bindtap="goEditProfile">{{me.nickname}} · 编辑资料 ›</view>
           <view class="switch-account" bindtap="goLogin">切换账号 / 绑定学号 ›</view>
         </view>
-        <view class="sub">{{me.campus}} · 已绑定学号 {{me.campusIdMasked}}</view>
+        <view class="sub">{{campusText}} · 已绑定学号 {{me.campusIdMasked}}</view>
       </view>
     </view>
     <view class="divider"></view>

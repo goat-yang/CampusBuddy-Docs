@@ -6,6 +6,15 @@
   margin-bottom: 20rpx;
 }
 
+.ac-cover {
+  width: 100%;
+  height: 220rpx;
+  border-radius: 14rpx;
+  margin-bottom: 16rpx;
+  background: #eef1f5;
+  display: block;
+}
+
 .ac-head {
   display: flex;
   align-items: center;
@@ -44,9 +53,9 @@
   color: #185fa5;
 }
 
-.ac-credit {
+.ac-publisher {
   font-size: 22rpx;
-  color: #8a94a6;
+  color: #185fa5;
 }
 
 .ac-reason {

@@ -4,6 +4,7 @@ const labels = require('../../api/labels.js');
 Page({
   data: {
     me: null,
+    campusText: '',
     creditText: ''
   },
   onShow: function () {
@@ -11,6 +12,7 @@ Page({
     request.get('/users/me').then(function (me) {
       self.setData({
         me: me,
+        campusText: labels.CAMPUS_LABEL[me.campus] || me.campus || '校区未填写',
         creditText: labels.CREDIT_LABEL[me.creditLevel] || me.creditLevel || ''
       });
     }).catch(function () {

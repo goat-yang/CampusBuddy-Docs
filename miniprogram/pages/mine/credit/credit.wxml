@@ -7,6 +7,7 @@
       <view class="rule-item"><text>完成活动</text><text class="v plus">+{{rule.complete}}</text></view>
       <view class="rule-item"><text>临近取消</text><text class="v minus">{{rule.lateCancel}}</text></view>
       <view class="rule-item"><text>未到场</text><text class="v minus">{{rule.noshow}}</text></view>
+      <view wx:if="{{rule.report != null}}" class="rule-item"><text>举报被认定</text><text class="v minus">{{rule.report}}</text></view>
       <view class="rule-item"><text>禁止发布</text><text class="v">低于 {{rule.banPublishBelow}}</text></view>
       <view class="rule-item"><text>禁止报名</text><text class="v">低于 {{rule.banEnrollBelow}}</text></view>
     </view>

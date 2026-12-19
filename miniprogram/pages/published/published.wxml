@@ -8,6 +8,8 @@
         <text class="status">{{item.statusText}}</text>
       </view>
       <view class="sub meta">{{item.startTime}} · {{item.place}}</view>
+      <view wx:if="{{item.signCode}}" class="sub meta">签到码 {{item.signCode}}</view>
+      <view wx:if="{{item.status === 'OFFLINE'}}" class="sub meta">活动已下架，报名作废，不能再确认或签到。</view>
 
       <view class="row ops">
         <text class="op" bindtap="toggleExpand" data-id="{{item.id}}">{{expandedId === item.id ? '收起名单' : '管理名单'}}</text>
@@ -21,10 +23,10 @@
           <view class="section-title">待确认（{{pending.length}}）</view>
           <view wx:for="{{pending}}" wx:key="id" class="record">
             <view class="row between">
-              <text class="r-name">{{item.nickname}} <text class="sub">{{item.college}} · 信用 {{item.creditScore}}</text></text>
+              <text class="r-name" bindtap="goProfile" data-id="{{item.userId}}">{{item.nickname}} <text class="sub">{{item.college}} · 信用 {{item.creditScore}}</text></text>
             </view>
             <view wx:if="{{item.applyMsg}}" class="sub">留言：{{item.applyMsg}}</view>
-            <view class="row r-actions">
+            <view wx:if="{{!expandedOffline}}" class="row r-actions">
               <view class="mini primary" bindtap="audit" data-id="{{item.id}}" data-action="APPROVE">通过</view>
               <view class="mini" bindtap="audit" data-id="{{item.id}}" data-action="REJECT">拒绝</view>
             </view>
@@ -34,12 +36,12 @@
           <view class="section-title">已通过（{{approved.length}}）</view>
           <view wx:for="{{approved}}" wx:key="id" class="record">
             <view class="row between">
-              <text class="r-name">{{item.nickname}}</text>
+              <text class="r-name" bindtap="goProfile" data-id="{{item.userId}}">{{item.nickname}}</text>
               <view class="check" bindtap="togglePresent" data-id="{{item.id}}">
                 <text class="checkbox">{{presentMap[item.id] ? '☑' : '☐'}}</text> 到场
               </view>
             </view>
-            <view class="row r-actions">
+            <view wx:if="{{!expandedOffline}}" class="row r-actions">
               <view class="mini" bindtap="audit" data-id="{{item.id}}" data-action="REMOVE">移出</view>
             </view>
           </view>
@@ -47,12 +49,12 @@
 
           <view class="section-title">其他（{{closed.length}}）</view>
           <view wx:for="{{closed}}" wx:key="id" class="record row between">
-            <text class="r-name">{{item.nickname}}</text>
+            <text class="r-name" bindtap="goProfile" data-id="{{item.userId}}">{{item.nickname}}</text>
             <text class="sub">{{item.statusText}}</text>
           </view>
 
-          <view class="btn-primary finish" bindtap="submitFinish">提交到场结算</view>
-          <view class="sub tip">勾选到场成员后提交；未标记的人保持待结算。名额与状态以服务端为准。</view>
+          <view class="btn-primary finish {{expandedFinished ? 'disabled' : ''}}" bindtap="submitFinish">记下到场</view>
+          <view class="sub tip">勾选实际到场的同学。这不会提前结束活动。结束时间一到，没被勾选、也没自己签到的已通过报名按爽约扣分。</view>
         </block>
       </view>
     </view>

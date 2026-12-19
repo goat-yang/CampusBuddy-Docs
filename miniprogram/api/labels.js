@@ -115,7 +115,7 @@ const REPORT_STATUS = {
   DENIED: '未认定'
 };
 
-const REVIEW_TAGS = ['守时', '友好', '组织好', '氛围好', '值得推荐'];
+const REVIEW_TAGS = ['准时', '态度好', '组织清楚', '地点准确', '氛围轻松', '值得再来'];
 
 function tagIdsFromNames(names) {
   const ids = [];
